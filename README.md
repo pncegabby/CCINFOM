@@ -1,6 +1,33 @@
 # CCINFOM Fitness Database Application
 Made with Python/Flask
 
+## IMPORTANT
+Make sure to activate your virtual environment before running or else it will do ModuleNotFound (Instructions to install your virtual environment is found below).
+
+Activate using this command (Windows):
+```
+.\env\Scripts\Activate.ps1
+```
+
+## How to install dependencies
+1. Install a third party tool to create your virtual environment:
+```
+pip3 install virtualenv
+```
+2. Make sure that virtualenv is in your user PATH then create your virtual environemnt:
+```
+virtualenv env
+```
+3. Activate your virtual environment (Windows):
+```
+.\env\Scripts\Activate.ps1
+```
+4. Install Dependencies:
+```
+pip install -r requirements.txt
+```
+
+
 ## Project Folder Structure
 ```
 CCINFOM/
@@ -46,3 +73,4 @@ CCINFOM/
         ├── routes.py                  # reports_bp: Month/Year selector & report dispatches
         └── templates/reports/         # members_rep.html, subs_rep.html, att_rep.html, staff_rep.html
 ```
+
