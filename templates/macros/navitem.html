@@ -1,0 +1,17 @@
+{% macro nav_item(endpoint, label) %}
+{% set is_active = (request.endpoint == endpoint) %}
+
+<a href="{{ url_for(endpoint) }}" class="nav-item {{ 'nav-item-active' if is_active else 'nav-item-inactive' }}">
+    
+    {% if is_active %}
+        <span class="absolute left-0 bg-gray-950 h-4.5 w-1 rounded-full"></span>
+    {% endif %}
+
+    <span>
+        {{ caller() }}
+    </span>
+
+    <span class="font-normal text-sm text-gray-900 ml-2">{{ label }}</span>
+</a>
+
+{% endmacro %}
