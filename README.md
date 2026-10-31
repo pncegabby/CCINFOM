@@ -9,7 +9,9 @@ Activate using this command (Windows):
 .\env\Scripts\Activate.ps1
 ```
 
-## How to install dependencies
+## Setup Instructions
+
+### Install Dependencies
 1. Install a third party tool to create your virtual environment:
 ```
 pip3 install virtualenv
@@ -22,12 +24,17 @@ virtualenv env
 ```
 .\env\Scripts\Activate.ps1
 ```
+<b>Note:</b> You should see a (env) on the left of your terminal.
+
 4. Install Dependencies:
 ```
 pip install -r requirements.txt
 
 npm install
 ```
+---
+### Setup Environment Variables
+Create a '.env' file by copypasting the .env.example and replacing the database URL with your own local database
 
 ## How to Run
 ```
