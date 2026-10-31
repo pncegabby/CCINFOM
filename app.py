@@ -1,10 +1,22 @@
-from flask import Flask, render_template
+import os
+from flask import Flask, render_template, url_for
+from flask_sqlalchemy import SQLAlchemy
+from dotenv import load_workbook, load_dotenv
+
+load_dotenv()
 
 app = Flask(__name__)
+app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL')
+db = SQLAlchemy(app)
+
+# Tables
+class plans(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+
 
 @app.route('/')
 def index():
-    return render_template('base.html')
+    return render_template('index.html')
 
 if __name__ == "__main__":
     app.run(debug=True)

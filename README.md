@@ -25,8 +25,17 @@ virtualenv env
 4. Install Dependencies:
 ```
 pip install -r requirements.txt
+
+npm install
 ```
 
+## How to Run
+```
+python app.py
+
+npm run watch:css
+```
+Note: You have to run both at the same time to get CSS hot reload.
 
 ## Project Folder Structure
 ```

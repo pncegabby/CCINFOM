@@ -1,0 +1,27 @@
+{
+  "name": "ccinfom",
+  "version": "1.0.0",
+  "description": "Made with Python/Flask",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build:css": "npx @tailwindcss/cli -i ./static/src/input.css -o ./static/css/output.css",
+    "watch:css": "npx @tailwindcss/cli -i ./static/src/input.css -o ./static/css/output.css --watch"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pncegabby/CCINFOM.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/pncegabby/CCINFOM/issues"
+  },
+  "homepage": "https://github.com/pncegabby/CCINFOM#readme",
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.3",
+    "tailwindcss": "^4.3.3"
+  }
+}
