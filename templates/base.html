@@ -1,12 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <title>Animo Fitness</title>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/output.css') }}">
     {% block head %} {% endblock %}
 </head>
-<body>
+<body class="flex h-screen">
+
+    <aside class="w-64 p-4 border-2 border-gray-200">
+        <img src="{{ url_for('static', filename='AnimoFitnessLogo.png') }}" class="h-20 w-auto object-contain px-4 mb-4">
+        <div>Hello</div>
+    </aside>
     {% block body %} {% endblock %}
 </body>
 </html>
