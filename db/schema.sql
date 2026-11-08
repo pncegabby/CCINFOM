@@ -13,6 +13,15 @@ DROP TABLE IF EXISTS class_bookings;
 DROP TABLE IF EXISTS payments;
 
 -- 2. Create the tables
+
 CREATE TABLE membership_plans (
-    
-)
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, -- Not using BINARY(16) because it is a simple DB app
+    name VARCHAR(100) NOT NULL,
+    description VARCHAR(500),
+    fee DECIMAL(10, 2) NOT NULL CHECK (fee >= 0),
+    duration_days INT NOT NULL CHECK (duration_days > 0),
+    is_active BOOLEAN DEFAULT TRUE NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL
+) ENGINE=InnoDB; -- Explicitly stating the engine even if its the default
+
