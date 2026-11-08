@@ -1,58 +1,28 @@
-import os
-from flask import Flask, render_template, url_for
-from flask_sqlalchemy import SQLAlchemy
-from dotenv import load_dotenv
+from flask import Flask, render_template
 
-load_dotenv()
+from routes.plans_routes import plans_bp
+from routes.members_routes import members_bp
+from routes.subscriptions_routes import subscriptions_bp
+from routes.attendance_routes import attendance_bp
+from routes.staff_routes import staff_bp
+from routes.classes_routes import classes_bp
+from routes.bookings_routes import bookings_bp
+from routes.payments_routes import payments_bp
 
 app = Flask(__name__)
-app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL')
-db = SQLAlchemy(app)
 
-# Tables
-class plans(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    
-
-    def __repr__(self):
-        return '<Plan %r>' % self.id
+app.register_blueprint(plans_bp)
+app.register_blueprint(members_bp)
+app.register_blueprint(subscriptions_bp)
+app.register_blueprint(attendance_bp)
+app.register_blueprint(staff_bp)
+app.register_blueprint(classes_bp)
+app.register_blueprint(bookings_bp)
+app.register_blueprint(payments_bp)
 
 @app.route('/')
 def overview():
     return render_template('overview.html')
-
-@app.route('/members')
-def members():
-    return render_template('members.html')
-
-@app.route('/subscriptions')
-def subscriptions():
-    return render_template('subscriptions.html')
-
-@app.route('/plans')
-def plans():
-    return render_template('plans.html')
-
-@app.route('/attendance')
-def attendance():
-    return render_template('attendance.html')
-
-@app.route('/staff')
-def staff():
-    return render_template('staff.html')
-
-@app.route('/classes')
-def classes():
-    return render_template('classes.html')
-
-@app.route('/bookings')
-def bookings():
-    return render_template('bookings.html')
-
-@app.route('/payments')
-def payments():
-    return render_template('payments.html')
-
 
 if __name__ == "__main__":
     app.run(debug=True)
