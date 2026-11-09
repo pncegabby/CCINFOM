@@ -13,9 +13,9 @@ def list_plans():
         filter_mode = request.args.get('filter', 'active')
 
         if filter_mode == 'active':
-            query = text('SELECT id, name, fee, duration_days, is_active, updated_at FROM membership_plans WHERE is_active = TRUE')
+            query = text('SELECT id, name, description, fee, duration_days, status, updated_at FROM membership_plans WHERE status = "Active"')
         else:
-            query = text('SELECT id, name, fee, duration_days, is_active, updated_at FROM membership_plans')
+            query = text('SELECT id, name, description, fee, duration_days, status, updated_at FROM membership_plans WHERE status IN ("Active", "Inactive")')
         
         res = connection.execute(query)
         all_plans = res.fetchall()
@@ -47,8 +47,34 @@ def create_plan():
 def delete_plan():
 
     with engine.begin() as connection:
-        id = request.form.get('plan_id')
-        query = text('UPDATE membership_plans SET is_active = FALSE WHERE id = :id')
+        id = request.form.get('id')
+        query = text('UPDATE membership_plans SET status = "Deleted" WHERE id = :id')
         connection.execute(query, {'id': id})
 
     return redirect(url_for('plans.list_plans'))
+
+@plans_bp.route('/update', methods=['POST'])
+def update_plan():
+
+    # MySQL natively handles when no values have been changed, updated_at is not updated
+    with engine.begin() as connection:
+        id = request.form.get('id')
+        name = request.form.get('name')
+        description = request.form.get('description')
+        fee = request.form.get('fee')
+        duration_days = request.form.get('duration_days')
+        status = request.form.get('status')
+        query = text('UPDATE membership_plans ' \
+        'SET name = :name, description = :description, fee = :fee, duration_days = :duration_days, status = :status' \
+        ' WHERE id = :id')
+
+        connection.execute(query, {
+            'name': name,
+            'description': description,
+            'fee': fee,
+            'duration_days': duration_days,
+            'status': status,
+            'id': id
+        })
+
+        return redirect(url_for('plans.list_plans'))

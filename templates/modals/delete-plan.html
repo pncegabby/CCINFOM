@@ -9,7 +9,7 @@
     
     <!--Delete Button-->
     <form action="{{ url_for('plans.delete_plan') }}" method="POST" class="flex justify-end">
-        <input type="hidden" name="plan_id" id="deletePlanId">
+        <input type="hidden" name="id" id="deletePlanId">
         <button type="submit" class="transition-colors bg-red-600 hover:bg-red-700 text-white rounded-full cursor-pointer py-2 px-4">
             Delete
         </button>
