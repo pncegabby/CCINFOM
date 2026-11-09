@@ -6,6 +6,7 @@
     <!--Main part-->
     <form action="{{ url_for('plans.update_plan')}}" method="POST" class="border-t border-gray-300 p-4 space-y-4 flex flex-col">
         <input type="hidden" id="updatePlanId" name="id">
+        <input type="hidden" id="updatePlanFilter" name="filter">
         
         <!--Plan name-->
         <div class="flex flex-col space-y-2">
@@ -40,11 +41,12 @@
 
         <!--Buttons-->
         <div class="flex justify-between">
-            <div class="border border-gray-300 justify-center flex py-2 px-4 rounded-full">
+            <div onclick="this.querySelector('select').showPicker()" 
+                class="cursor-pointer border border-gray-300 justify-center flex py-2 px-4 rounded-full bg-white hover:bg-gray-50">
                 <select
                     id="updatePlanStatus"
                     name="status"
-                    class="focus:ring-0"
+                    class="cursor-pointer focus:outline-none focus:ring-0"
                 >
                     <option value="Active">Active</option>
                     <option value="Inactive">Inactive</option>

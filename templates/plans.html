@@ -6,16 +6,32 @@
 {% endblock %}
 
 {% block body %}
-<div class="pb-4 flex flex-row justify-between">
-    <div class="flex flex-row items-center">
-        <h3 class="mr-4">Plan List</h3>
-        {% if filter == 'active' %}
-            <a href="{{ url_for('plans.list_plans', filter='all')}}" class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 transition-colors">Show All</a>
+<div class="pb-4 flex justify-between">
+    <div class="flex items-center space-x-4">
+        <div 
+            onclick="this.querySelector('select').showPicker()"
+            class="cursor-pointer hover:bg-gray-50 border border-gray-300 rounded-full px-4 py-2 transition-colors"
+        >
+            <select
+                onchange="onSortChange(this.value)"
+                name="sort"
+                class="cursor-pointer focus:outline-none focus:ring-0"
+            >
+                <option value="created_at" {% if sort == 'created_at' %}selected{% endif %}>Created At</option>
+                <option value="name" {% if sort == 'name' %}selected{% endif %}>Title</option>
+            </select> 
+        </div>
+        
+        {% if filter == 'report' %}
+            <a href="{{ url_for('plans.list_plans', filter='all', sort=sort)}}" class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 transition-colors">Show All</a>
+            <span>Showing plans created in the past year which are less than 2000PHP</span>
         {% else %}
-            <a href="{{ url_for('plans.list_plans', filter='active')}}" class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 transition-colors">Show Active</a>
+            <a href="{{ url_for('plans.list_plans', filter='report', sort=sort)}}" class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 transition-colors">Show Report</a>
         {% endif %}
+        
+        
     </div>
-    <button onclick="document.getElementById('createPlanModal').showModal()" class="px-4 py-2 mr-1 cursor-pointer rounded-2xl border border-gray-300 bg-gray-50 hover:bg-gray-200 transition-colors">+ Add New Plan</button>
+    <button onclick="document.getElementById('createPlanModal').showModal()" class="px-4 py-2 mr-1 cursor-pointer rounded-2xl border border-gray-300 bg-gray-50 hover:bg-gray-100 transition-colors">+ Add New Plan</button>
     
 </div>
 
@@ -63,6 +79,7 @@
                         data-fee="{{ plan.fee }}"
                         data-duration="{{ plan.duration_days }}"
                         data-status="{{ plan.status }}"
+                        data-filter="{{ filter }}"
                         onclick="openUpdateModal(this)"
                         class="cursor-pointer"
                     >
@@ -105,13 +122,21 @@
         const duration = button.dataset.duration;
         const status = button.dataset.status;
 
+        const filter = button.dataset.filter;
+
         document.getElementById('updatePlanId').value = id;
         document.getElementById('updatePlanName').value = name;
         document.getElementById('updatePlanDesc').value = desc;
         document.getElementById('updatePlanFee').value = fee;
         document.getElementById('updatePlanDuration').value = duration;
         document.getElementById('updatePlanStatus').value = status;
+        document.getElementById('updatePlanFilter').value = filter;
         document.getElementById('updatePlanModal').showModal();
+    }
+
+    function onSortChange(sortValue) {
+        baseUrl = "{{ url_for('plans.list_plans', filter=filter) }}"
+        window.location.href = `${baseUrl}&sort=${sortValue}`
     }
 </script>
 {% endblock %}
