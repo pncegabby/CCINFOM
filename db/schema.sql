@@ -20,8 +20,8 @@ CREATE TABLE membership_plans (
     description VARCHAR(500),
     fee DECIMAL(10, 2) NOT NULL CHECK (fee >= 0),
     duration_days INT NOT NULL CHECK (duration_days > 0),
-    is_active BOOLEAN DEFAULT TRUE NOT NULL,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL
+    status ENUM('Active', 'Inactive', 'Archived') DEFAULT 'Active' NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
 ) ENGINE=InnoDB; -- Explicitly stating the engine even if its the default
 
