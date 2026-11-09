@@ -4,6 +4,8 @@
 
 @theme {
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif;
+    --color-accent: #00523E;
+    --color-accent-hover: #004030;
 }
 
 @utility nav-item {
@@ -16,4 +18,11 @@
 
 @utility nav-item-inactive {
     @apply hover:border-gray-300;
+}
+
+@layer base {
+    h1 {
+        @apply text-3xl;
+    }
+    
 }

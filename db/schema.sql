@@ -16,7 +16,7 @@ DROP TABLE IF EXISTS payments;
 
 CREATE TABLE membership_plans (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, -- Not using BINARY(16) because it is a simple DB app
-    name VARCHAR(100) NOT NULL,
+    name VARCHAR(150) NOT NULL,
     description VARCHAR(500),
     fee DECIMAL(10, 2) NOT NULL CHECK (fee >= 0),
     duration_days INT NOT NULL CHECK (duration_days > 0),

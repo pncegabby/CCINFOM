@@ -101,17 +101,18 @@
 
         {% set current = nav_map.get(request.endpoint, ('App', 'Page')) %}
 
-        <div class="border-b-2 border-gray-200 p-6">
+        <div class="border-b-2 border-gray-200 p-6 sticky top-0 bg-white">
             
             <span class="text-sm text-gray-400 mr-4">{{ current[0] }}</span>
             <span class="text-sm text-gray-400 mr-4">/</span>
             <span class="text-sm">{{ current[1] }}</span>
         </div>
 
-        <main class="p-4">
+        <main class="p-8">
             {% block body %} {% endblock %}
         </main>
     </div>
     
+    {% block scripts %} {% endblock %}
 </body>
 </html>
