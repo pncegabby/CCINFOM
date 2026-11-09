@@ -30,7 +30,7 @@
                 
                 <div class="text-gray-400 text-sm pl-2 pb-2">Customers</div>
 
-                {% call nav_item('members', 'Members') %}
+                {% call nav_item('members.list_members', 'Members') %}
                     <svg 
                         xmlns="http://www.w3.org/2000/svg" 
                         width="19" 
@@ -48,15 +48,15 @@
                     </svg>
                 {% endcall %}
 
-                {% call nav_item('subscriptions', 'Subscriptions') %}
+                {% call nav_item('subscriptions.list_subscriptions', 'Subscriptions') %}
                     <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-badge-check preview-icon"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m16 9-5.5 5.5L8 12"/></svg>
                 {% endcall %}
 
-                {% call nav_item('plans', 'Plans') %}
+                {% call nav_item('plans.list_plans', 'Plans') %}
                     <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layers preview-icon"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>
                 {% endcall %}
 
-                {% call nav_item('attendance', 'Attendance') %}
+                {% call nav_item('attendance.list_attendance', 'Attendance') %}
                     <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clock preview-icon"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
                 {% endcall %}
             </div>
@@ -65,19 +65,19 @@
             <div class="mb-8">
                 <div class="text-gray-400 text-sm pl-2 pb-2">Management</div>
 
-                {% call nav_item('staff', 'Staff Records') %}
+                {% call nav_item('staff.list_staff', 'Staff Records') %}
                     <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-id-card preview-icon"><path d="M13 19a4 4 0 00-8 0"/><path d="M16 10h2"/><path d="M16 14h2"/><circle cx="9" cy="12" r="3"/><rect x="2" y="5" width="20" height="14" rx="2"/></svg>
                 {% endcall %}
 
-                {% call nav_item('classes', 'Classes') %}
+                {% call nav_item('classes.list_classes', 'Classes') %}
                     <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-dumbbell preview-icon"><path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z"/><path d="m2.5 21.5 1.4-1.4"/><path d="m20.1 3.9 1.4-1.4"/><path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z"/><path d="m9.6 14.4 4.8-4.8"/></svg>
                 {% endcall %}
 
-                {% call nav_item('bookings', 'Bookings') %}
+                {% call nav_item('bookings.list_bookings', 'Bookings') %}
                     <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar preview-icon"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>
                 {% endcall %}
 
-                {% call nav_item('payments', 'Payments') %}
+                {% call nav_item('payments.list_payments', 'Payments') %}
                     <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-credit-card preview-icon"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/></svg>
                 {% endcall %}
             </div>
@@ -89,14 +89,14 @@
 
         {% set nav_map = {
             'overview': ('Overview', 'Overview'),
-            'members': ('Customers', 'Members'),
-            'subscriptions': ('Customers', 'Subscriptions'),
-            'plans': ('Customers', 'Plans'),
-            'attendance': ('Customers', 'Attendance Records'),
-            'staff': ('Management', 'Staff Records'),
-            'classes': ('Management', 'Classes'),
-            'bookings': ('Management', 'Bookings'),
-            'payments': ('Management', 'Payments')
+            'members.list_members': ('Customers', 'Members'),
+            'subscriptions.list_subscriptions': ('Customers', 'Subscriptions'),
+            'plans.list_plans': ('Customers', 'Plans'),
+            'attendance.list_attendance': ('Customers', 'Attendance Records'),
+            'staff.list_staff': ('Management', 'Staff Records'),
+            'classes.list_classes': ('Management', 'Classes'),
+            'bookings.list_bookings': ('Management', 'Bookings'),
+            'payments.list_payments': ('Management', 'Payments')
         } %}
 
         {% set current = nav_map.get(request.endpoint, ('App', 'Page')) %}
