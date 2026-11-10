@@ -30,9 +30,11 @@
         {% endif %}
     </div>
 
-    <!-- Add Member Button (Triggers modal in later step) -->
-    <button onclick="document.getElementById('createMemberModal')?.showModal()" class="px-4 py-2 mr-1 cursor-pointer rounded-2xl border border-gray-300 bg-gray-50 hover:bg-gray-100 transition-colors">+ Add New Member</button>
+    <!-- Add Member Button -->
+    <button onclick="document.getElementById('createMemberModal').showModal()" class="px-4 py-2 mr-1 cursor-pointer rounded-2xl border border-gray-300 bg-gray-50 hover:bg-gray-100 transition-colors">+ Add New Member</button>
 </div>
+
+{% include '/modals/create-member.html' %}
 
 <!-- Members Table -->
 <div class="overflow-x-auto border border-gray-300 rounded-2xl pt-2">

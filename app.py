@@ -1,3 +1,4 @@
+import os
 from flask import Flask, render_template
 
 from routes.plans_routes import plans_bp
@@ -10,6 +11,8 @@ from routes.bookings_routes import bookings_bp
 from routes.payments_routes import payments_bp
 
 app = Flask(__name__)
+app.secret_key = os.environ.get('SECRET_KEY', 'ccinfom-fitness-secret-key')
+
 
 app.register_blueprint(plans_bp)
 app.register_blueprint(members_bp)
