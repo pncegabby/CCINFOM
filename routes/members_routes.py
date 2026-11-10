@@ -93,4 +93,21 @@ def update_member():
 
     return redirect(url_for('members.list_members', filter=filter_mode))
 
+@members_bp.route('/delete', methods=['POST'])
+def delete_member():
+    id = request.form.get('id')
+    filter_mode = request.form.get('filter', 'active_30d')
+
+    with engine.begin() as connection:
+        query = text("""
+            UPDATE members 
+            SET member_status = 'Inactive', updated_at = NOW() 
+            WHERE id = :id
+        """)
+        connection.execute(query, {'id': id})
+
+    return redirect(url_for('members.list_members', filter=filter_mode))
+
+
+
 
