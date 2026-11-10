@@ -13,6 +13,15 @@ DROP TABLE IF EXISTS class_bookings;
 DROP TABLE IF EXISTS payments;
 
 -- 2. Create the tables
+CREATE TABLE members (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    fullname VARCHAR(255) NOT NULL,
+    email varchar(254) NOT NULL UNIQUE,
+    phone_no varchar(20) NOT NULL,
+    member_status ENUM('Active', 'Inactive') DEFAULT 'Inactive' NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
+)
 
 CREATE TABLE membership_plans (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, -- Not using BINARY(16) because it is a simple DB app
