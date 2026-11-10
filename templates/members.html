@@ -1,11 +1,89 @@
 {% extends 'base.html' %}
 
 {% block head %}
-
 {% endblock %}
 
 {% block body %}
-<div>
-    Members
+<div class="pb-4 flex justify-between">
+    <div class="flex items-center space-x-4">
+        <!-- Sort Dropdown -->
+        <div 
+            onclick="this.querySelector('select').showPicker()"
+            class="cursor-pointer hover:bg-gray-50 border border-gray-300 rounded-full px-4 py-2 transition-colors"
+        >
+            <select
+                onchange="onSortChange(this.value)"
+                name="sort"
+                class="cursor-pointer focus:outline-none focus:ring-0"
+            >
+                <option value="created_at" {% if sort == 'created_at' %}selected{% endif %}>Created At</option>
+                <option value="fullname" {% if sort == 'fullname' %}selected{% endif %}>Full Name</option>
+            </select> 
+        </div>
+        
+        <!-- Filter Toggle -->
+        {% if filter == 'active_30d' %}
+            <a href="{{ url_for('members.list_members', filter='all', sort=sort) }}" class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 transition-colors">Show All</a>
+            <span class="text-sm text-gray-500">Showing active members registered in the past 30 days</span>
+        {% else %}
+            <a href="{{ url_for('members.list_members', filter='active_30d', sort=sort) }}" class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 transition-colors">Show Past 30 Days Active</a>
+        {% endif %}
+    </div>
+
+    <!-- Add Member Button (Triggers modal in later step) -->
+    <button onclick="document.getElementById('createMemberModal')?.showModal()" class="px-4 py-2 mr-1 cursor-pointer rounded-2xl border border-gray-300 bg-gray-50 hover:bg-gray-100 transition-colors">+ Add New Member</button>
 </div>
+
+<!-- Members Table -->
+<div class="overflow-x-auto border border-gray-300 rounded-2xl pt-2">
+    <table class="w-full border-collapse text-left">
+        <thead>
+            <tr class="text-gray-400">
+                <th class="font-normal pb-2 pl-4">Full Name</th>
+                <th class="font-normal pb-2">Email</th>
+                <th class="font-normal pb-2">Phone Number</th>
+                <th class="font-normal pb-2">Status</th>
+                <th class="font-normal pb-2">Created At</th>
+                <th class="font-normal pb-2">Updated At</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-300 border-t border-gray-300">
+            {% for member in members %}
+            <tr class="group relative hover:bg-gray-50 transition-colors">
+                <td class="py-4 pl-4 text-sm font-medium text-gray-900">{{ member.fullname }}</td>
+                <td class="text-sm text-gray-600">{{ member.email }}</td>
+                <td class="text-sm text-gray-600">{{ member.phone_no }}</td>
+                <td class="text-sm">
+                    {% if member.member_status == 'Active' %}
+                        <span class="inline-flex items-center gap-1.5 text-accent">
+                            <span class="inline-block w-2 h-2 rounded-full bg-accent"></span>
+                            Active
+                        </span>
+                    {% else %}
+                        <span class="inline-flex items-center gap-1.5 text-gray-500">
+                            <span class="inline-block w-2 h-2 rounded-full bg-gray-400"></span>
+                            Inactive
+                        </span>
+                    {% endif %}
+                </td>
+                <td class="text-sm text-gray-500">{{ member.created_at }}</td>
+                <td class="text-sm text-gray-500">{{ member.updated_at }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" class="py-8 text-center text-sm text-gray-400">No members found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function onSortChange(sortValue) {
+        const baseUrl = "{{ url_for('members.list_members', filter=filter) }}";
+        window.location.href = `${baseUrl}&sort=${sortValue}`;
+    }
+</script>
 {% endblock %}
