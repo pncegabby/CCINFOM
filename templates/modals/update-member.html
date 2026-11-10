@@ -1,0 +1,70 @@
+<dialog id="updateMemberModal" class="bg-white p-4 rounded-4xl m-auto">
+    <!--Title-->
+    <div class="text-start p-4 text-2xl">
+        Update Member
+    </div>
+    <!--Main part-->
+    <form action="{{ url_for('members.update_member') }}" method="POST" class="border-t border-gray-300 p-4 space-y-4 flex flex-col">
+        <input type="hidden" id="updateMemberId" name="id">
+        <input type="hidden" id="updateMemberFilter" name="filter">
+
+        <!--Full name-->
+        <div class="flex flex-col space-y-2">
+            <label class="text-sm">
+                Full Name <span class="text-xs text-gray-500">(max of 255 characters)</span>
+            </label>
+            <input id="updateMemberFullname" type="text" onfocusout="this.value = this.value.trim()" name="fullname" maxlength="255" required class="rounded-xl p-4 border border-gray-300" placeholder="Type here">
+        </div>
+
+        <!--Email-->
+        <div class="flex flex-col space-y-2">
+            <label class="text-sm">
+                Email Address <span class="text-xs text-gray-500">(unique, max of 254 characters)</span>
+            </label>
+            <input id="updateMemberEmail" type="email" onfocusout="this.value = this.value.trim()" name="email" maxlength="254" required class="rounded-xl p-4 border border-gray-300" placeholder="Type here">
+        </div>
+
+        <!--Phone Number-->
+        <div class="flex flex-col space-y-2">
+            <label class="text-sm">
+                Phone Number <span class="text-xs text-gray-500">(max of 20 characters)</span>
+            </label>
+            <input id="updateMemberPhone" type="text" onfocusout="this.value = this.value.trim()" name="phone_no" maxlength="20" required class="rounded-xl p-4 border border-gray-300" placeholder="Type here">
+        </div>
+
+        <!--Status and Buttons-->
+        <div class="flex justify-between items-center pt-2">
+            <!--Status Selector-->
+            <div 
+                onclick="this.querySelector('select').showPicker()" 
+                class="cursor-pointer border border-gray-300 justify-center flex py-2 px-4 rounded-full bg-white hover:bg-gray-50 transition-colors"
+            >
+                <select
+                    id="updateMemberStatus"
+                    name="member_status"
+                    class="cursor-pointer focus:outline-none focus:ring-0"
+                >
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                </select>
+            </div>
+
+            <!--Buttons-->
+            <div class="flex items-end justify-end space-x-2">
+                <button 
+                    type="button"
+                    onclick="document.getElementById('updateMemberModal').close()" 
+                    class="border border-gray-300 cursor-pointer rounded-full px-4 p-2 transition-colors bg-white hover:bg-gray-100"
+                >
+                    Cancel
+                </button>
+                <button 
+                    type="submit"
+                    class="rounded-full px-4 p-2 bg-accent hover:bg-accent-hover transition-colors text-white cursor-pointer"
+                >
+                    Update Member
+                </button>
+            </div>
+        </div>
+    </form>
+</dialog>

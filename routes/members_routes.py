@@ -62,3 +62,35 @@ def create_member():
         return redirect(url_for('members.list_members'))
 
     return redirect(url_for('members.list_members'))
+
+@members_bp.route('/update', methods=['POST'])
+def update_member():
+    id = request.form.get('id')
+    fullname = request.form.get('fullname')
+    email = request.form.get('email')
+    phone_no = request.form.get('phone_no')
+    member_status = request.form.get('member_status')
+    filter_mode = request.form.get('filter', 'active_30d')
+
+    try:
+        with engine.begin() as connection:
+            query = text("""
+                UPDATE members
+                SET fullname = :fullname, email = :email, phone_no = :phone_no, 
+                    member_status = :member_status, updated_at = NOW()
+                WHERE id = :id
+            """)
+            connection.execute(query, {
+                'fullname': fullname,
+                'email': email,
+                'phone_no': phone_no,
+                'member_status': member_status,
+                'id': id
+            })
+    except IntegrityError:
+        flash(f"Failed to update. Email '{email}' is already in use by another member.", "error")
+        return redirect(url_for('members.list_members', filter=filter_mode))
+
+    return redirect(url_for('members.list_members', filter=filter_mode))
+
+
