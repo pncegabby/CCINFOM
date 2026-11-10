@@ -1,0 +1,60 @@
+<dialog id="createMemberModal" class="bg-white p-4 rounded-4xl m-auto">
+    <!--Title-->
+    <div class="text-start p-4 text-2xl">
+        New Member
+    </div>
+    <!--Main part-->
+    <form action="{{ url_for('members.create_member') }}" method="POST" class="border-t border-gray-300 p-4 space-y-4 flex flex-col">
+        <!--Full name-->
+        <div class="flex flex-col space-y-2">
+            <label class="text-sm">
+                Full Name <span class="text-xs text-gray-500">(max of 255 characters)</span>
+            </label>
+            <input type="text" onfocusout="this.value = this.value.trim()" name="fullname" maxlength="255" required class="rounded-xl p-4 border border-gray-300" placeholder="e.g. Juan Dela Cruz">
+        </div>
+
+        <!--Email-->
+        <div class="flex flex-col space-y-2">
+            <label class="text-sm">
+                Email Address <span class="text-xs text-gray-500">(unique, max of 254 characters)</span>
+            </label>
+            <input type="email" onfocusout="this.value = this.value.trim()" name="email" maxlength="254" required class="rounded-xl p-4 border border-gray-300" placeholder="e.g. juan.delacruz@example.com">
+        </div>
+
+        <div class="flex flex-row space-x-2">
+            <!--Phone Number-->
+            <div class="flex flex-col space-y-2 flex-1">
+                <label class="text-sm">
+                    Phone Number <span class="text-xs text-gray-500">(max of 20 characters)</span>
+                </label>
+                <input type="text" onfocusout="this.value = this.value.trim()" name="phone_no" maxlength="20" required class="rounded-xl p-4 border border-gray-300" placeholder="e.g. 09171234567">
+            </div>
+
+            <!--Member Status-->
+            <div class="flex flex-col space-y-2 flex-1">
+                <label class="text-sm">Member Status</label>
+                <select name="member_status" required class="rounded-xl p-4 border border-gray-300 bg-white">
+                    <option value="Active" selected>Active</option>
+                    <option value="Inactive">Inactive</option>
+                </select>
+            </div>
+        </div>
+
+        <!--Buttons-->
+        <div class="flex items-end justify-end space-x-2 pt-2">
+            <button 
+                type="button"
+                onclick="document.getElementById('createMemberModal').close()" 
+                class="border border-gray-300 cursor-pointer rounded-full px-4 p-2 transition-colors bg-white hover:bg-gray-100"
+            >
+                Cancel
+            </button>
+            <button 
+                type="submit"
+                class="rounded-full px-4 p-2 bg-accent hover:bg-accent-hover transition-colors text-white cursor-pointer"
+            >
+                Create Member
+            </button>
+        </div>
+    </form>
+</dialog>
