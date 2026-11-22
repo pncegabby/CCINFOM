@@ -1,11 +1,467 @@
+
 {% extends 'base.html' %}
 
-{% block head %}
-
-{% endblock %}
-
 {% block body %}
-<div>
-    Classes
+
+<!-- PAGE HEADER -->
+<div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+
+    <h1 class="text-xl font-semibold">
+        Scheduled Classes
+    </h1>
+
+    <div class="flex items-center gap-2">
+        {% if filter_mode == 'room1b' %}
+        <a href="{{ url_for('classes.list_classes', filter='all') }}"
+           class="border rounded-xl px-4 py-2">
+            Show All
+        </a>
+        {% else %}
+        <a href="{{ url_for('classes.list_classes', filter='room1b') }}"
+           class="border rounded-xl px-4 py-2">
+            Filter Room 1B
+        </a>
+        {% endif %}
+
+        <button
+            type="button"
+            onclick="document.getElementById('createClassModal').showModal()"
+            class="bg-accent text-white rounded-xl px-4 py-2 cursor-pointer">
+            + Add Class
+        </button>
+    </div>
 </div>
+
+<!-- FILTER DETAILS -->
+{% if filter_mode == 'room1b' %}
+<p class="text-sm text-gray-500 mb-4">
+    Classes in Room 1B lasting more than one hour,
+    with capacity greater than 15.
+</p>
+{% endif %}
+
+<!-- CLASSES TABLE -->
+<div class="overflow-x-auto border border-gray-300 rounded-xl">
+
+    <table class="w-full text-left text-sm">
+
+        <thead class="bg-gray-50">
+            <tr>
+                <th class="p-3">Class</th>
+                <th class="p-3">Trainer</th>
+                <th class="p-3">Fee</th>
+                <th class="p-3">Capacity</th>
+                <th class="p-3">Room</th>
+                <th class="p-3">Starts At</th>
+                <th class="p-3">Ends At</th>
+                <th class="p-3">Status</th>
+                <th class="p-3">Actions</th>
+            </tr>
+        </thead>
+
+        
+        <tbody>
+            {% for item in class_records %}
+            <tr class="border-t border-gray-200">
+
+                <td class="p-3">{{ item.title }}</td>
+
+                <td class="p-3">{{ item.trainer_name }}</td>
+
+                <td class="p-3">
+                    ₱{{ '%.2f'|format(item.fee) }}
+                </td>
+
+                <td class="p-3">{{ item.capacity }}</td>
+
+                <td class="p-3">{{ item.room_number }}</td>
+
+                <td class="p-3">{{ item.starts_at }}</td>
+
+                <td class="p-3">{{ item.ends_at }}</td>
+
+                <td class="p-3">
+                    {{ 'Active' if item.is_active else 'Inactive' }}
+                </td>
+
+                <!-- ACTIONS: ALL INSIDE THE SAME TABLE ROW -->
+                <td class="p-3">
+                    <div class="flex items-center gap-3 whitespace-nowrap">
+
+                        <button
+                            type="button"
+                            onclick="document.getElementById('viewClass{{ item.id }}').showModal()"
+                            class="underline cursor-pointer">
+                            View
+                        </button>
+
+                        <button
+                            type="button"
+                            onclick="document.getElementById('editClass{{ item.id }}').showModal()"
+                            class="underline cursor-pointer">
+                            Edit
+                        </button>
+
+                        {% if item.is_active %}
+                        <form
+                            action="{{ url_for('classes.deactivate_class', class_id=item.id) }}"
+                            method="POST"
+                            class="inline"
+                            onsubmit="return confirm('Deactivate this scheduled class? Its record will be preserved.')">
+
+                            <input
+                                type="hidden"
+                                name="filter"
+                                value="{{ filter_mode }}">
+
+                            <button
+                                type="submit"
+                                class="text-red-600 underline cursor-pointer">
+                                Deactivate
+                            </button>
+                        </form>
+                        {% endif %}
+
+                    </div>
+                </td>
+
+            </tr>
+
+            {% else %}
+            <tr>
+                <td colspan="9" class="p-6 text-center text-gray-500">
+                    No scheduled classes found.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+
+<!-- ADD CLASS MODAL -->
+<dialog
+    id="createClassModal"
+    class="bg-white rounded-2xl p-5 m-auto"
+    style="width: min(92vw, 560px);
+           max-height: 85vh;
+           overflow-y: auto;">
+
+    <h2 class="text-lg font-semibold mb-4">
+        Add New Scheduled Class
+    </h2>
+
+    <form
+        action="{{ url_for('classes.create_class') }}"
+        method="POST"
+        class="space-y-4">
+
+        <!-- CLASS TITLE -->
+        <div class="flex flex-col gap-1">
+            <label for="class-title">Class Name</label>
+            <input
+                id="class-title"
+                name="title"
+                type="text"
+                maxlength="150"
+                placeholder="e.g. Morning Yoga"
+                required
+                class="border border-gray-300 rounded-xl p-2 w-full">
+        </div>
+
+        <!-- TRAINER SELECTION -->
+        <div class="flex flex-col gap-1">
+            <label for="class-trainer">Assigned Trainer</label>
+
+            <select
+                id="class-trainer"
+                name="trainer_id"
+                required
+                class="border border-gray-300 rounded-xl p-2 w-full">
+
+                <option value="" selected disabled>
+                    Select a trainer
+                </option>
+
+                {% for trainer in trainers %}
+                <option value="{{ trainer.id }}">
+                    {{ trainer.fullname }} (ID: {{ trainer.id }})
+                </option>
+                {% endfor %}
+
+            </select>
+
+            {% if not trainers %}
+            <p class="text-sm text-red-600">
+                No active trainers available.
+                Add an active trainer in Staff Records first.
+            </p>
+            {% endif %}
+        </div>
+
+        <!-- CLASS FEE -->
+        <div class="flex flex-col gap-1">
+            <label for="class-fee">Class Fee (₱)</label>
+            <input
+                id="class-fee"
+                name="fee"
+                type="number"
+                min="0"
+                max="99999999.99"
+                step="0.01"
+                placeholder="e.g. 250.00"
+                required
+                class="border border-gray-300 rounded-xl p-2 w-full">
+        </div>
+
+        <!-- CAPACITY -->
+        <div class="flex flex-col gap-1">
+            <label for="class-capacity">Capacity</label>
+            <input
+                id="class-capacity"
+                name="capacity"
+                type="number"
+                min="1"
+                max="2147483647"
+                step="1"
+                placeholder="e.g. 20"
+                required
+                class="border border-gray-300 rounded-xl p-2 w-full">
+        </div>
+
+        <!-- ROOM NUMBER -->
+        <div class="flex flex-col gap-1">
+            <label for="class-room">Room Number</label>
+            <input
+                id="class-room"
+                name="room_number"
+                type="text"
+                maxlength="20"
+                placeholder="e.g. 1B"
+                required
+                class="border border-gray-300 rounded-xl p-2 w-full">
+        </div>
+
+        <!-- START TIME -->
+        <div class="flex flex-col gap-1">
+            <label for="class-start">Starts At</label>
+            <input
+                id="class-start"
+                name="starts_at"
+                type="datetime-local"
+                required
+                class="border border-gray-300 rounded-xl p-2 w-full">
+        </div>
+
+        <!-- END TIME -->
+        <div class="flex flex-col gap-1">
+            <label for="class-end">Ends At</label>
+            <input
+                id="class-end"
+                name="ends_at"
+                type="datetime-local"
+                required
+                class="border border-gray-300 rounded-xl p-2 w-full">
+        </div>
+
+        <!-- ACTIONS -->
+        <div class="flex justify-end gap-2 pt-3">
+
+            <button
+                type="button"
+                onclick="document.getElementById('createClassModal').close()"
+                class="border border-gray-300 rounded-xl px-4 py-2">
+                Cancel
+            </button>
+
+            <button
+                type="submit"
+                {% if not trainers %}disabled{% endif %}
+                class="bg-accent text-white rounded-xl px-4 py-2
+                       disabled:opacity-50">
+                Save Class
+            </button>
+        </div>
+
+    </form>
+</dialog>
+
+
+<!-- VIEW AND EDIT MODALS -->
+{% for item in class_records %}
+
+<!-- VIEW CLASS DETAILS -->
+<dialog
+    id="viewClass{{ item.id }}"
+    class="bg-white rounded-2xl p-5 m-auto"
+    style="width: min(92vw, 540px);
+           max-height: 85vh; overflow-y: auto;">
+
+    <h2 class="text-lg font-semibold mb-4">
+        Scheduled Class Details
+    </h2>
+
+    <dl class="space-y-3 text-sm">
+        <div>
+            <dt class="text-gray-500">Class ID</dt>
+            <dd>{{ item.id }}</dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Class Name</dt>
+            <dd>{{ item.title }}</dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Assigned Trainer</dt>
+            <dd>{{ item.trainer_name }} (ID: {{ item.trainer_id }})</dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Class Fee</dt>
+            <dd>₱{{ '%.2f'|format(item.fee) }}</dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Capacity</dt>
+            <dd>{{ item.capacity }}</dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Room Number</dt>
+            <dd>{{ item.room_number }}</dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Starts At</dt>
+            <dd>{{ item.starts_at }}</dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Ends At</dt>
+            <dd>{{ item.ends_at }}</dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Status</dt>
+            <dd>{{ 'Active' if item.is_active else 'Inactive' }}</dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Created At</dt>
+            <dd>{{ item.created_at }}</dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Updated At</dt>
+            <dd>{{ item.updated_at }}</dd>
+        </div>
+    </dl>
+
+    <div class="flex justify-end mt-5">
+        <button
+            type="button"
+            onclick="document.getElementById('viewClass{{ item.id }}').close()"
+            class="border border-gray-300 rounded-xl px-4 py-2">
+            Close
+        </button>
+    </div>
+</dialog>
+
+
+<!-- EDIT CLASS FORM -->
+<dialog
+    id="editClass{{ item.id }}"
+    class="bg-white rounded-2xl p-5 m-auto"
+    style="width: min(92vw, 540px);
+           max-height: 85vh; overflow-y: auto;">
+
+    <h2 class="text-lg font-semibold mb-1">
+        Edit Scheduled Class
+    </h2>
+
+    <p class="text-sm text-gray-500 mb-4">
+        Class ID: {{ item.id }}
+        | Trainer: {{ item.trainer_name }}
+    </p>
+
+    <form
+        action="{{ url_for('classes.update_class', class_id=item.id) }}"
+        method="POST"
+        class="space-y-4">
+
+        <input
+            type="hidden"
+            name="filter"
+            value="{{ filter_mode }}">
+
+        <div class="flex flex-col gap-1">
+            <label for="edit-title-{{ item.id }}">Class Name</label>
+            <input
+                id="edit-title-{{ item.id }}"
+                name="title"
+                type="text"
+                value="{{ item.title }}"
+                maxlength="150"
+                required
+                class="border border-gray-300 rounded-xl p-2 w-full">
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <label for="edit-capacity-{{ item.id }}">Capacity</label>
+            <input
+                id="edit-capacity-{{ item.id }}"
+                name="capacity"
+                type="number"
+                min="1"
+                max="2147483647"
+                step="1"
+                value="{{ item.capacity }}"
+                required
+                class="border border-gray-300 rounded-xl p-2 w-full">
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <label for="edit-room-{{ item.id }}">Room Number</label>
+            <input
+                id="edit-room-{{ item.id }}"
+                name="room_number"
+                type="text"
+                maxlength="20"
+                value="{{ item.room_number }}"
+                required
+                class="border border-gray-300 rounded-xl p-2 w-full">
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <label for="edit-start-{{ item.id }}">Starts At</label>
+            <input
+                id="edit-start-{{ item.id }}"
+                name="starts_at"
+                type="datetime-local"
+                value="{{ item.starts_at.strftime('%Y-%m-%dT%H:%M') }}"
+                required
+                class="border border-gray-300 rounded-xl p-2 w-full">
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <label for="edit-end-{{ item.id }}">Ends At</label>
+            <input
+                id="edit-end-{{ item.id }}"
+                name="ends_at"
+                type="datetime-local"
+                value="{{ item.ends_at.strftime('%Y-%m-%dT%H:%M') }}"
+                required
+                class="border border-gray-300 rounded-xl p-2 w-full">
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3">
+            <button
+                type="button"
+                onclick="document.getElementById('editClass{{ item.id }}').close()"
+                class="border border-gray-300 rounded-xl px-4 py-2">
+                Cancel
+            </button>
+
+            <button
+                type="submit"
+                class="bg-accent text-white rounded-xl px-4 py-2">
+                Save Changes
+            </button>
+        </div>
+    </form>
+</dialog>
+
+{% endfor %}
+
 {% endblock %}
