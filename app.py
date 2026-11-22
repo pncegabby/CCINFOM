@@ -9,6 +9,7 @@ from routes.staff_routes import staff_bp
 from routes.classes_routes import classes_bp
 from routes.bookings_routes import bookings_bp
 from routes.payments_routes import payments_bp
+from routes.attendance_report_routes import attendance_report_bp
 
 app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY', 'ccinfom-fitness-secret-key')
@@ -22,6 +23,7 @@ app.register_blueprint(staff_bp)
 app.register_blueprint(classes_bp)
 app.register_blueprint(bookings_bp)
 app.register_blueprint(payments_bp)
+app.register_blueprint(attendance_report_bp)
 
 @app.route('/')
 def overview():
