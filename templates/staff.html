@@ -1,11 +1,334 @@
+
 {% extends 'base.html' %}
-
-{% block head %}
-
-{% endblock %}
-
 {% block body %}
-<div>
-    Staff
+
+<!-- PAGE HEADER -->
+<div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+    <h1 class="text-xl font-semibold">Staff Records</h1>
+
+    <div class="flex gap-2 items-center">
+        {% if filter_mode == 'trainers' %}
+        <a href="{{ url_for('staff.list_staff', filter='all') }}"
+           class="border rounded-xl px-4 py-2">
+            Show All
+        </a>
+        {% else %}
+        <a href="{{ url_for('staff.list_staff', filter='trainers') }}"
+           class="border rounded-xl px-4 py-2">
+            Recent Trainers
+        </a>
+        {% endif %}
+
+        <button type="button"
+                onclick="document.getElementById('createStaffModal').showModal()"
+                class="rounded-xl px-4 py-2 bg-accent text-white cursor-pointer">
+            + Add Staff
+        </button>
+    </div>
 </div>
+
+{% if filter_mode == 'trainers' %}
+<p class="text-sm text-gray-500 mb-4">
+    Showing trainers registered in the last 30 days
+    with monthly salary above ₱10,000.
+</p>
+{% endif %}
+
+<!-- STAFF TABLE -->
+<div class="overflow-x-auto border border-gray-300 rounded-xl">
+    <table class="w-full text-left text-sm">
+        <thead class="bg-gray-50">
+            <tr>
+                <th class="p-3">Name</th>
+                <th class="p-3">Role</th>
+                <th class="p-3">Email</th>
+                <th class="p-3">Phone</th>
+                <th class="p-3">Salary</th>
+                <th class="p-3">Status</th>
+                <th class="p-3">Created</th>
+                <th class="p-3">Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for staff in staff_records %}
+            <tr class="border-t border-gray-200">
+                <td class="p-3">{{ staff.fullname }}</td>
+                <td class="p-3">{{ staff.role }}</td>
+                <td class="p-3">{{ staff.email }}</td>
+                <td class="p-3">{{ staff.phone_no or '-' }}</td>
+                <td class="p-3">
+                    ₱{{ '%.2f'|format(staff.monthly_salary) }}
+                </td>
+                <td class="p-3">
+                    {{ 'Active' if staff.is_active else 'Inactive' }}
+                </td>
+                <td class="p-3">{{ staff.created_at }}</td>
+
+                <td class="p-3 whitespace-nowrap">
+                    <button type="button"
+                            onclick="document.getElementById('viewStaff{{ staff.id }}').showModal()"
+                            class="underline cursor-pointer mr-3">
+                        View
+                    </button>
+
+                    <button type="button"
+                            onclick="document.getElementById('editStaff{{ staff.id }}').showModal()"
+                            class="underline cursor-pointer">
+                        Edit
+                    </button>
+
+                    {% if staff.is_active %}
+                    <form
+                        action="{{ url_for('staff.deactivate_staff', staff_id=staff.id) }}"
+                        method="POST"
+                        class="inline">
+
+                        <input
+                            type="hidden"
+                            name="filter"
+                            value="{{ filter_mode }}">
+
+                        <button
+                            type="submit"
+                            onclick="return confirm('Deactivate this staff member? The record will be kept in the database.')"
+                            class="text-red-600 underline cursor-pointer ml-3">
+                            Deactivate
+                        </button>
+                    </form>
+                    {% endif %}
+
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="8" class="p-6 text-center text-gray-500">
+                    No staff records found.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- ADD STAFF MODAL -->
+<dialog id="createStaffModal"
+        class="bg-white rounded-2xl p-5 m-auto"
+        style="width: min(92vw, 540px); max-height: 85vh; overflow-y: auto;">
+
+    <h2 class="text-lg font-semibold mb-4">
+        Add New Staff
+    </h2>
+
+    <form action="{{ url_for('staff.create_staff') }}"
+          method="POST" class="space-y-4">
+
+        <div class="flex flex-col gap-1">
+            <label for="new-fullname">Full Name</label>
+            <input id="new-fullname" name="fullname"
+                   type="text" maxlength="100" required
+                   class="border border-gray-300 rounded-xl p-2 w-full">
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <label for="new-role">Role</label>
+            <input id="new-role" name="role" type="text"
+                   maxlength="50" list="staff-roles" required
+                   placeholder="Trainer"
+                   class="border border-gray-300 rounded-xl p-2 w-full">
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <label for="new-email">Email</label>
+            <input id="new-email" name="email" type="email"
+                   maxlength="255" required
+                   class="border border-gray-300 rounded-xl p-2 w-full">
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <label for="new-phone">Phone Number</label>
+            <input id="new-phone" name="phone_no" type="tel"
+                   maxlength="20" required
+                   class="border border-gray-300 rounded-xl p-2 w-full">
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <label for="new-salary">Monthly Salary (₱)</label>
+            <input id="new-salary" name="monthly_salary"
+                   type="number" min="0" max="99999999.99"
+                   step="0.01" required
+                   class="border border-gray-300 rounded-xl p-2 w-full">
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+            <button type="button"
+                    onclick="document.getElementById('createStaffModal').close()"
+                    class="border border-gray-300 rounded-xl px-4 py-2">
+                Cancel
+            </button>
+
+            <button type="submit"
+                    class="bg-accent text-white rounded-xl px-4 py-2">
+                Save Staff
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<!-- VIEW AND EDIT MODALS FOR EACH EMPLOYEE -->
+{% for staff in staff_records %}
+
+<!-- VIEW STAFF -->
+<dialog id="viewStaff{{ staff.id }}"
+        class="bg-white rounded-2xl p-5 m-auto"
+        style="width: min(92vw, 540px); max-height: 85vh; overflow-y: auto;">
+
+    <h2 class="text-lg font-semibold mb-4">
+        Staff Details
+    </h2>
+
+    <dl class="space-y-3 text-sm">
+        <div>
+            <dt class="text-gray-500">Staff ID</dt>
+            <dd>{{ staff.id }}</dd>
+        </div>
+
+        <div>
+            <dt class="text-gray-500">Full Name</dt>
+            <dd>{{ staff.fullname }}</dd>
+        </div>
+
+        <div>
+            <dt class="text-gray-500">Role</dt>
+            <dd>{{ staff.role }}</dd>
+        </div>
+
+        <div>
+            <dt class="text-gray-500">Email</dt>
+            <dd>{{ staff.email }}</dd>
+        </div>
+
+        <div>
+            <dt class="text-gray-500">Phone Number</dt>
+            <dd>{{ staff.phone_no or '-' }}</dd>
+        </div>
+
+        <div>
+            <dt class="text-gray-500">Monthly Salary</dt>
+            <dd>₱{{ '%.2f'|format(staff.monthly_salary) }}</dd>
+        </div>
+
+        <div>
+            <dt class="text-gray-500">Status</dt>
+            <dd>
+                {{ 'Active' if staff.is_active else 'Inactive' }}
+            </dd>
+        </div>
+
+        <div>
+            <dt class="text-gray-500">Created At</dt>
+            <dd>{{ staff.created_at }}</dd>
+        </div>
+
+        <div>
+            <dt class="text-gray-500">Updated At</dt>
+            <dd>{{ staff.updated_at }}</dd>
+        </div>
+    </dl>
+
+    <div class="flex justify-end mt-5">
+        <button type="button"
+                onclick="document.getElementById('viewStaff{{ staff.id }}').close()"
+                class="border border-gray-300 rounded-xl px-4 py-2">
+            Close
+        </button>
+    </div>
+</dialog>
+
+<!-- EDIT STAFF -->
+<dialog id="editStaff{{ staff.id }}"
+        class="bg-white rounded-2xl p-5 m-auto"
+        style="width: min(92vw, 540px); max-height: 85vh; overflow-y: auto;">
+
+    <h2 class="text-lg font-semibold mb-1">Edit Staff</h2>
+    <p class="text-sm text-gray-500 mb-4">
+        Staff ID: {{ staff.id }}
+    </p>
+
+    <form action="{{ url_for('staff.update_staff', staff_id=staff.id) }}"
+          method="POST" class="space-y-4">
+
+        <input type="hidden" name="filter" value="{{ filter_mode }}">
+
+        <div class="flex flex-col gap-1">
+            <label for="edit-fullname-{{ staff.id }}">Full Name</label>
+            <input id="edit-fullname-{{ staff.id }}"
+                   name="fullname" type="text"
+                   value="{{ staff.fullname }}"
+                   maxlength="100" required
+                   class="border border-gray-300 rounded-xl p-2 w-full">
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <label for="edit-role-{{ staff.id }}">Role</label>
+            <input id="edit-role-{{ staff.id }}"
+                   name="role" type="text"
+                   value="{{ staff.role }}"
+                   maxlength="50" list="staff-roles" required
+                   class="border border-gray-300 rounded-xl p-2 w-full">
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <label for="edit-email-{{ staff.id }}">Email</label>
+            <input id="edit-email-{{ staff.id }}"
+                   name="email" type="email"
+                   value="{{ staff.email }}"
+                   maxlength="255" required
+                   class="border border-gray-300 rounded-xl p-2 w-full">
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <label for="edit-phone-{{ staff.id }}">Phone Number</label>
+            <input id="edit-phone-{{ staff.id }}"
+                   name="phone_no" type="tel"
+                   value="{{ staff.phone_no or '' }}"
+                   maxlength="20" required
+                   class="border border-gray-300 rounded-xl p-2 w-full">
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <label for="edit-salary-{{ staff.id }}">
+                Monthly Salary (₱)
+            </label>
+            <input id="edit-salary-{{ staff.id }}"
+                   name="monthly_salary" type="number"
+                   value="{{ staff.monthly_salary }}"
+                   min="0" max="99999999.99"
+                   step="0.01" required
+                   class="border border-gray-300 rounded-xl p-2 w-full">
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+            <button type="button"
+                    onclick="document.getElementById('editStaff{{ staff.id }}').close()"
+                    class="border border-gray-300 rounded-xl px-4 py-2">
+                Cancel
+            </button>
+
+            <button type="submit"
+                    class="bg-accent text-white rounded-xl px-4 py-2">
+                Save Changes
+            </button>
+        </div>
+    </form>
+</dialog>
+
+{% endfor %}
+
+<datalist id="staff-roles">
+    <option value="Trainer">
+    <option value="Receptionist">
+    <option value="Manager">
+</datalist>
+
 {% endblock %}
