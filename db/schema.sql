@@ -3,8 +3,9 @@ CREATE DATABASE IF NOT EXISTS animo_fitness_db;
 USE animo_fitness_db;
 
 -- 1. Drop existing tables for a clean reset
-DROP TABLE IF EXISTS payments;
-DROP TABLE IF EXISTS class_bookings;
+DROP TABLE IF EXISTS membership_subscriptions;
+DROP TABLE IF EXISTS membership_plans;
+DROP TABLE IF EXISTS members;
 DROP TABLE IF EXISTS member_attendance;
 DROP TABLE IF EXISTS membership_subscriptions;
 DROP TABLE IF EXISTS classes;
@@ -24,6 +25,7 @@ CREATE TABLE members (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
+-- Membership Plan Subscriptions
 CREATE TABLE membership_plans (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, -- Not using BINARY(16) because it is a simple DB app
     name VARCHAR(150) NOT NULL,
@@ -34,7 +36,6 @@ CREATE TABLE membership_plans (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
 ) ENGINE=InnoDB; -- Explicitly stating the engine even if its the default
-
 
 -- Staff table
 CREATE TABLE staff (
@@ -84,3 +85,23 @@ CREATE TABLE classes (
     CONSTRAINT chk_classes_fee CHECK (fee >= 0),
     CONSTRAINT chk_classes_time CHECK (ends_at > starts_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Membership Subscriptions
+CREATE TABLE membership_subscriptions (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, 
+    member_id BIGINT UNSIGNED NOT NULL, 
+    plan_id BIGINT UNSIGNED NOT NULL, 
+    status ENUM('Active', 'Cancelled', 'Expired') DEFAULT 'Active' NOT NULL, 
+    start_date DATE NOT NULL, 
+    end_date DATE NOT NULL, 
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL, 
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+
+    CHECK (end_date >= start_date),
+
+    CONSTRAINT fk_member
+        FOREIGN KEY (member_id) REFERENCES members(id),
+
+    CONSTRAINT fk_membership_plan
+        FOREIGN KEY (plan_id) REFERENCES membership_plans(id)
+);
