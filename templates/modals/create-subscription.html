@@ -1,0 +1,65 @@
+<dialog id="createSubscriptionModal" class="bg-white p-4 rounded-4xl m-auto w-full max-w-lg">
+    <!--Title-->
+    <div class="text-start p-4 text-2xl">
+        New Subscription
+    </div>
+    <!--Main part-->
+    <form action="{{ url_for('subscriptions.create_subscription') }}" method="POST" class="border-t border-gray-300 p-4 space-y-4 flex flex-col">
+        <!--Member-->
+        <div class="flex flex-col space-y-2">
+            <label class="text-sm">Member</label>
+            <select name="member_id" required class="rounded-xl p-4 border border-gray-300 bg-white">
+                <option value="" disabled selected>Select a member</option>
+                {% for member in members %}
+                <option value="{{ member.id }}">{{ member.fullname }} ({{ member.email }} - {{ member.member_status }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!--Membership Plan-->
+        <div class="flex flex-col space-y-2">
+            <label class="text-sm">Membership Plan</label>
+            <select name="plan_id" required class="rounded-xl p-4 border border-gray-300 bg-white">
+                <option value="" disabled selected>Select a plan</option>
+                {% for plan in plans %}
+                <option value="{{ plan.id }}">{{ plan.name }} ({{ plan.duration_days }} days - PHP{{ plan.fee }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="flex flex-row space-x-2">
+            <!--Start Date-->
+            <div class="flex flex-col space-y-2 flex-1">
+                <label class="text-sm">Start Date</label>
+                <input type="date" name="start_date" value="{{ today }}" required class="rounded-xl p-4 border border-gray-300">
+            </div>
+
+            <!--Status-->
+            <div class="flex flex-col space-y-2 flex-1">
+                <label class="text-sm">Status</label>
+                <select name="status" required class="rounded-xl p-4 border border-gray-300 bg-white">
+                    <option value="Active" selected>Active</option>
+                    <option value="Cancelled">Cancelled</option>
+                    <option value="Expired">Expired</option>
+                </select>
+            </div>
+        </div>
+
+        <!--Buttons-->
+        <div class="flex items-end justify-end space-x-2 pt-2">
+            <button
+                type="button"
+                onclick="document.getElementById('createSubscriptionModal').close()"
+                class="border border-gray-300 cursor-pointer rounded-full px-4 p-2 transition-colors bg-white hover:bg-gray-100"
+            >
+                Cancel
+            </button>
+            <button
+                type="submit"
+                class="rounded-full px-4 p-2 bg-accent hover:bg-accent-hover transition-colors text-white cursor-pointer"
+            >
+                Create Subscription
+            </button>
+        </div>
+    </form>
+</dialog>

@@ -5,7 +5,169 @@
 {% endblock %}
 
 {% block body %}
-<div>
-    Subscriptions
+<!-- Header -->
+<div class="pb-4 flex flex-wrap items-center justify-between gap-4">
+    <form method="GET" action="{{ url_for('subscriptions.list_subscriptions') }}" class="flex flex-wrap items-center gap-3">
+        <!-- Date From -->
+        <label class="flex items-center gap-2 border border-gray-300 rounded-full px-4 py-2 hover:bg-gray-50 transition-colors cursor-pointer">
+            <span class="text-sm text-gray-400">From</span>
+            <input
+                type="date"
+                name="date_from"
+                value="{{ date_from or '' }}"
+                class="text-sm text-gray-700 bg-transparent cursor-pointer focus:outline-none focus:ring-0"
+            >
+        </label>
+
+        <!-- Date To -->
+        <label class="flex items-center gap-2 border border-gray-300 rounded-full px-4 py-2 hover:bg-gray-50 transition-colors cursor-pointer">
+            <span class="text-sm text-gray-400">To</span>
+            <input
+                type="date"
+                name="date_to"
+                value="{{ date_to or '' }}"
+                class="text-sm text-gray-700 bg-transparent cursor-pointer focus:outline-none focus:ring-0"
+            >
+        </label>
+
+        <!-- Apply Filter -->
+        <button
+            type="submit"
+            class="px-4 py-2 cursor-pointer rounded-full border border-gray-300 bg-gray-50 hover:bg-gray-100 text-sm transition-colors"
+        >
+            Apply Filter
+        </button>
+
+        <!-- Reset -->
+        <a
+            href="{{ url_for('subscriptions.list_subscriptions') }}"
+            class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors"
+        >
+            Reset
+        </a>
+
+        <!-- Show All -->
+        <a
+            href="{{ url_for('subscriptions.list_subscriptions', filter='all') }}"
+            class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors"
+        >
+            Show All
+        </a>
+    </form>
+
+    <!-- Number of Results & Add Button -->
+    <div class="flex items-center gap-4">
+        <span class="text-sm text-gray-500">{{ subscriptions|length }} results</span>
+        <button
+            onclick="document.getElementById('createSubscriptionModal').showModal()"
+            class="px-4 py-2 mr-1 cursor-pointer rounded-2xl border border-gray-300 bg-gray-50 hover:bg-gray-100 transition-colors"
+        >
+            + Add New Subscription
+        </button>
+    </div>
 </div>
+
+{% include '/modals/create-subscription.html' %}
+{% include '/modals/update-subscription.html' %}
+{% include '/modals/delete-subscription.html' %}
+
+<!-- Subscriptions Table -->
+<div class="overflow-x-auto border border-gray-300 rounded-2xl pt-2">
+    <table class="w-full border-collapse text-left">
+        <thead>
+            <tr class="text-gray-400">
+                <th class="font-normal pb-2 pl-4">Full Name</th>
+                <th class="font-normal pb-2">Email</th>
+                <th class="font-normal pb-2">Phone Number</th>
+                <th class="font-normal pb-2">Plan</th>
+                <th class="font-normal pb-2">Status</th>
+                <th class="font-normal pb-2">Start Date</th>
+                <th class="font-normal pb-2">End Date</th>
+                <th class="font-normal pb-2 pr-4 w-20"></th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-300 border-t border-gray-300">
+            {% for subscription in subscriptions %}
+            <tr class="group relative hover:bg-gray-50 transition-colors">
+                <td class="py-4 pl-4 text-sm font-medium text-gray-900">{{ subscription.fullname }}</td>
+                <td class="text-sm text-gray-600">{{ subscription.email }}</td>
+                <td class="text-sm text-gray-600">{{ subscription.phone_no }}</td>
+                <td class="text-sm text-gray-600">{{ subscription.plan }}</td>
+                <td class="text-sm">
+                    {% if subscription.status == 'Active' %}
+                        <span class="inline-flex items-center gap-1.5 text-accent">
+                            <span class="inline-block w-2 h-2 rounded-full bg-accent"></span>
+                            Active
+                        </span>
+                    {% elif subscription.status == 'Cancelled' %}
+                        <span class="inline-flex items-center gap-1.5 text-red-500">
+                            <span class="inline-block w-2 h-2 rounded-full bg-red-500"></span>
+                            Cancelled
+                        </span>
+                    {% else %}
+                        <span class="inline-flex items-center gap-1.5 text-gray-500">
+                            <span class="inline-block w-2 h-2 rounded-full bg-gray-400"></span>
+                            {{ subscription.status }}
+                        </span>
+                    {% endif %}
+                </td>
+                <td class="text-sm text-gray-600">{{ subscription.start_date }}</td>
+                <td class="text-sm text-gray-600">{{ subscription.end_date }}</td>
+                <td class="py-4 pr-4 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center space-x-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
+                    <!--Edit Status Button-->
+                    <button
+                        data-id="{{ subscription.id }}"
+                        data-fullname="{{ subscription.fullname }}"
+                        data-plan="{{ subscription.plan }}"
+                        data-status="{{ subscription.status }}"
+                        onclick="openUpdateModal(this)"
+                        class="cursor-pointer"
+                        title="Update Subscription Status"
+                    >
+                        <svg class="text-gray-500 hover:text-gray-900 transition-colors" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
+                    </button>
+                    <!--Cancel / Soft Delete Button-->
+                    {% if subscription.status == 'Active' %}
+                    <button
+                        data-id="{{ subscription.id }}"
+                        data-name="{{ subscription.fullname }}"
+                        onclick="openDeleteModal(this)"
+                        class="cursor-pointer"
+                        title="Cancel Subscription"
+                    >
+                        <svg class="text-gray-500 hover:text-red-600 transition-colors" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    </button>
+                    {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="8" class="py-8 text-center text-sm text-gray-400">No subscriptions found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function openUpdateModal(button) {
+        document.getElementById('updateSubscriptionId').value = button.dataset.id;
+        document.getElementById('updateSubscriptionMember').textContent = button.dataset.fullname;
+        document.getElementById('updateSubscriptionPlan').textContent = button.dataset.plan;
+        document.getElementById('updateSubscriptionStatus').value = button.dataset.status;
+
+        document.getElementById('updateSubscriptionModal').showModal();
+    }
+
+    function openDeleteModal(button) {
+        document.getElementById('deleteSubscriptionId').value = button.dataset.id;
+        document.getElementById('deleteSubscriptionName').textContent = button.dataset.name;
+
+        document.getElementById('deleteSubscriptionModal').showModal();
+    }
+</script>
 {% endblock %}

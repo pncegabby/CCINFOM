@@ -8,6 +8,8 @@ DROP TABLE IF EXISTS class_bookings;
 DROP TABLE IF EXISTS member_attendance;
 DROP TABLE IF EXISTS attendance;
 DROP TABLE IF EXISTS membership_subscriptions;
+DROP TABLE IF EXISTS member_attendance;
+DROP TABLE IF EXISTS staff;
 DROP TABLE IF EXISTS classes;
 DROP TABLE IF EXISTS staff;
 DROP TABLE IF EXISTS membership_plans;
@@ -104,3 +106,22 @@ CREATE TABLE classes (
     CONSTRAINT chk_classes_fee CHECK (fee >= 0),
     CONSTRAINT chk_classes_time CHECK (ends_at > starts_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE membership_subscriptions (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, 
+    member_id BIGINT UNSIGNED NOT NULL, 
+    plan_id BIGINT UNSIGNED NOT NULL, 
+    status ENUM('Active', 'Cancelled', 'Expired') DEFAULT 'Active' NOT NULL, 
+    start_date DATE NOT NULL, 
+    end_date DATE NOT NULL, 
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL, 
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+
+    CHECK (end_date >= start_date),
+
+    CONSTRAINT fk_member
+        FOREIGN KEY (member_id) REFERENCES members(id),
+
+    CONSTRAINT fk_membership_plan
+        FOREIGN KEY (plan_id) REFERENCES membership_plans(id)
+);
