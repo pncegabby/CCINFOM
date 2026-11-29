@@ -5,6 +5,61 @@
 {% endblock %}
 
 {% block body %}
+<!-- Header -->
+<div class="pb-4 flex flex-wrap items-center justify-between gap-4">
+    <form method="GET" action="{{ url_for('subscriptions.list_subscriptions') }}" class="flex flex-wrap items-center gap-3">
+        <!-- Date From -->
+        <label class="flex items-center gap-2 border border-gray-300 rounded-full px-4 py-2 hover:bg-gray-50 transition-colors cursor-pointer">
+            <span class="text-sm text-gray-400">From</span>
+            <input
+                type="date"
+                name="date_from"
+                value="{{ date_from or '' }}"
+                class="text-sm text-gray-700 bg-transparent cursor-pointer focus:outline-none focus:ring-0"
+            >
+        </label>
+
+        <!-- Date To -->
+        <label class="flex items-center gap-2 border border-gray-300 rounded-full px-4 py-2 hover:bg-gray-50 transition-colors cursor-pointer">
+            <span class="text-sm text-gray-400">To</span>
+            <input
+                type="date"
+                name="date_to"
+                value="{{ date_to or '' }}"
+                class="text-sm text-gray-700 bg-transparent cursor-pointer focus:outline-none focus:ring-0"
+            >
+        </label>
+
+        <!-- Apply Filter -->
+        <button
+            type="submit"
+            class="px-4 py-2 cursor-pointer rounded-full border border-gray-300 bg-gray-50 hover:bg-gray-100 text-sm transition-colors"
+        >
+            Apply Filter
+        </button>
+
+        <!-- Reset -->
+        <a
+            href="{{ url_for('subscriptions.list_subscriptions') }}"
+            class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors"
+        >
+            Reset
+        </a>
+
+        <!-- Show All -->
+        <a
+            href="{{ url_for('subscriptions.list_subscriptions', filter='all') }}"
+            class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors"
+        >
+            Show All
+        </a>
+    </form>
+
+    <!-- Number of Results -->
+    <span class="text-sm text-gray-500">{{ subscriptions|length }} results</span>
+</div>
+
+<!-- Subscriptions Table -->
 <div class="overflow-x-auto border border-gray-300 rounded-2xl pt-2">
     <table class="w-full border-collapse text-left">
         <thead>

@@ -1,6 +1,7 @@
-from flask import Blueprint, render_template
+from flask import Blueprint, render_template, request
 from sqlalchemy import text
 from db.db_connection import engine
+from datetime import datetime
 
 subscriptions_bp = Blueprint('subscriptions', __name__, url_prefix='/subscriptions', template_folder='templates')
 
@@ -36,13 +37,34 @@ def list_subscriptions():
     membership_subscriptions (start_date)
     membership_subscriptions (end_date)
     """
+    date_from = request.args.get('date_from') or None
+    date_to = request.args.get('date_to') or None
+    filter_mode = request.args.get('filter')
+    
     with engine.connect() as connection:
-        query = text(f""" 
-            SELECT  m.fullname, m.email, m.phone_no, mp.name AS plan, ms.status, ms.start_date, ms.end_date
-            FROM    membership_subscriptions ms
-                    JOIN members m ON m.id = ms.member_id 
-                    JOIN membership_plans mp ON mp.id = ms.plan_id
-        """)
+        if filter_mode == 'all':
+            query = text(f""" 
+                SELECT  m.fullname, m.email, m.phone_no, mp.name AS plan, ms.status, ms.start_date, ms.end_date
+                FROM    membership_subscriptions ms
+                        JOIN members m ON m.id = ms.member_id 
+                        JOIN membership_plans mp ON mp.id = ms.plan_id
+            """)
+        elif date_from and date_to and (datetime.strptime(date_to, "%Y-%m-%d").date() >= datetime.strptime(date_from, "%Y-%m-%d").date()):
+            query = text(f"""
+                SELECT  m.fullname, m.email, m.phone_no, mp.name AS plan, ms.status, ms.start_date, ms.end_date
+                FROM    membership_subscriptions ms
+                        JOIN members m ON m.id = ms.member_id 
+                        JOIN membership_plans mp ON mp.id = ms.plan_id
+                WHERE   ms.status = 'Active' AND ms.start_date >= {date_from} AND ms.end_date <= {date_to}
+            """)
+        else:
+            query = text(f"""
+                SELECT  m.fullname, m.email, m.phone_no, mp.name AS plan, ms.status, ms.start_date, ms.end_date
+                FROM    membership_subscriptions ms
+                        JOIN members m ON m.id = ms.member_id 
+                        JOIN membership_plans mp ON mp.id = ms.plan_id
+                WHERE   ms.status = 'Active' AND ms.start_date >= NOW() - INTERVAL 30 DAY
+            """)
         
         res = connection.execute(query)
         subscriptions = res.fetchall()
