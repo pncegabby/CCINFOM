@@ -7,10 +7,12 @@ DROP TABLE IF EXISTS membership_subscriptions;
 DROP TABLE IF EXISTS membership_plans;
 DROP TABLE IF EXISTS members;
 DROP TABLE IF EXISTS member_attendance;
-DROP TABLE IF EXISTS staff;
+DROP TABLE IF EXISTS membership_subscriptions;
 DROP TABLE IF EXISTS classes;
-DROP TABLE IF EXISTS class_bookings;
-DROP TABLE IF EXISTS payments;
+DROP TABLE IF EXISTS staff;
+DROP TABLE IF EXISTS membership_plans;
+DROP TABLE IF EXISTS members;
+
 
 -- 2. Create the tables
 CREATE TABLE members (
@@ -23,6 +25,7 @@ CREATE TABLE members (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
+-- Membership Plan Subscriptions
 CREATE TABLE membership_plans (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, -- Not using BINARY(16) because it is a simple DB app
     name VARCHAR(150) NOT NULL,
@@ -34,6 +37,56 @@ CREATE TABLE membership_plans (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
 ) ENGINE=InnoDB; -- Explicitly stating the engine even if its the default
 
+-- Staff table
+CREATE TABLE staff (
+    id INT NOT NULL AUTO_INCREMENT,
+    fullname VARCHAR(100) NOT NULL,
+    role VARCHAR(50) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    phone_no VARCHAR(20) DEFAULT NULL,
+    monthly_salary DECIMAL(10,2) NOT NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (id),
+
+    CONSTRAINT staff_chk_1
+        CHECK (monthly_salary >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- Scheduled classes table
+CREATE TABLE classes (
+    id INT NOT NULL AUTO_INCREMENT,
+    trainer_id INT NOT NULL,
+    title VARCHAR(150) NOT NULL,
+    fee DECIMAL(10,2) NOT NULL,
+    capacity INT NOT NULL,
+    room_number VARCHAR(20) NOT NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    starts_at DATETIME NOT NULL,
+    ends_at DATETIME NOT NULL,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (id),
+
+    KEY fk_classes_trainer (trainer_id),
+
+    CONSTRAINT fk_classes_trainer
+        FOREIGN KEY (trainer_id)
+        REFERENCES staff(id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT chk_classes_capacity CHECK (capacity > 0),
+    CONSTRAINT chk_classes_fee CHECK (fee >= 0),
+    CONSTRAINT chk_classes_time CHECK (ends_at > starts_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Membership Subscriptions
 CREATE TABLE membership_subscriptions (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, 
     member_id BIGINT UNSIGNED NOT NULL, 
