@@ -3,9 +3,9 @@ CREATE DATABASE IF NOT EXISTS animo_fitness_db;
 USE animo_fitness_db;
 
 -- 1. Drop existing tables for a clean reset
-DROP TABLE IF EXISTS members;
-DROP TABLE IF EXISTS membership_plans;
 DROP TABLE IF EXISTS membership_subscriptions;
+DROP TABLE IF EXISTS membership_plans;
+DROP TABLE IF EXISTS members;
 DROP TABLE IF EXISTS member_attendance;
 DROP TABLE IF EXISTS staff;
 DROP TABLE IF EXISTS classes;
@@ -34,3 +34,21 @@ CREATE TABLE membership_plans (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
 ) ENGINE=InnoDB; -- Explicitly stating the engine even if its the default
 
+CREATE TABLE membership_subscriptions (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, 
+    member_id BIGINT UNSIGNED NOT NULL, 
+    plan_id BIGINT UNSIGNED NOT NULL, 
+    status ENUM('Active', 'Cancelled', 'Expired') DEFAULT 'Active' NOT NULL, 
+    start_date DATE NOT NULL, 
+    end_date DATE NOT NULL, 
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL, 
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+
+    CHECK (end_date >= start_date),
+
+    CONSTRAINT fk_member
+        FOREIGN KEY (member_id) REFERENCES members(id),
+
+    CONSTRAINT fk_membership_plan
+        FOREIGN KEY (plan_id) REFERENCES membership_plans(id)
+);

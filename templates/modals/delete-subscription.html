@@ -1,0 +1,31 @@
+<dialog class="p-4 rounded-2xl m-auto bg-white" id="deleteSubscriptionModal">
+    <span class="justify-between flex flex-row text-2xl items-center pb-4">
+        Cancel Subscription
+        <button onclick="document.getElementById('deleteSubscriptionModal').close()" class="cursor-pointer text-gray-500 hover:text-gray-900 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+    </span>
+    <p class="border-t border-gray-300 py-4 text-gray-600">
+        Are you sure you want to cancel <span id="deleteSubscriptionName" class="font-bold text-gray-900"></span>'s subscription?
+        <br>
+        <span class="text-xs text-gray-500">Note: This will perform a soft deletion by setting the subscription status to Cancelled.</span>
+    </p>
+
+    <!--Delete / Cancel Form-->
+    <form action="{{ url_for('subscriptions.delete_subscription') }}" method="POST" class="flex justify-end space-x-2">
+        <input type="hidden" name="id" id="deleteSubscriptionId">
+        <input type="hidden" name="filter" value="{{ filter or '' }}">
+        <input type="hidden" name="date_from" value="{{ date_from or '' }}">
+        <input type="hidden" name="date_to" value="{{ date_to or '' }}">
+        <button
+            type="button"
+            onclick="document.getElementById('deleteSubscriptionModal').close()"
+            class="border border-gray-300 cursor-pointer rounded-full px-4 py-2 transition-colors bg-white hover:bg-gray-100"
+        >
+            Close
+        </button>
+        <button type="submit" class="transition-colors bg-red-600 hover:bg-red-700 text-white rounded-full cursor-pointer py-2 px-4">
+            Cancel Subscription
+        </button>
+    </form>
+</dialog>
