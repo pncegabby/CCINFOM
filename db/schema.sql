@@ -127,3 +127,26 @@ CREATE TABLE membership_subscriptions (
     CONSTRAINT fk_membership_plan
         FOREIGN KEY (plan_id) REFERENCES membership_plans(id)
 );
+
+-- Class Bookings Record Management
+CREATE TABLE bookings (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    class_id INT NOT NULL,
+    member_id BIGINT UNSIGNED NOT NULL,
+    status ENUM('Pending', 'Confirmed', 'Attended', 'Canceled') NOT NULL DEFAULT 'Pending',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    active_booking_flag TINYINT GENERATED ALWAYS AS (
+        IF(status IN ('Pending', 'Confirmed', 'Attended'), 1, NULL)
+    ) STORED,
+    CONSTRAINT uq_active_member_class UNIQUE (member_id, class_id, active_booking_flag),
+    CONSTRAINT fk_booking_class
+        FOREIGN KEY (class_id) REFERENCES classes(id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_booking_member
+        FOREIGN KEY (member_id) REFERENCES members(id)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+CREATE INDEX idx_bookings_class_status ON bookings (class_id, status);
+CREATE INDEX idx_bookings_member ON bookings (member_id);
