@@ -9,7 +9,7 @@ DROP TABLE IF EXISTS member_attendance;
 DROP TABLE IF EXISTS attendance;
 DROP TABLE IF EXISTS membership_subscriptions;
 DROP TABLE IF EXISTS member_attendance;
-DROP TABLE IF EXISTS staff;
+DROP TABLE IF EXISTS membership_subscriptions;
 DROP TABLE IF EXISTS classes;
 DROP TABLE IF EXISTS staff;
 DROP TABLE IF EXISTS membership_plans;
@@ -27,6 +27,7 @@ CREATE TABLE members (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
+-- Membership Plan Subscriptions
 CREATE TABLE membership_plans (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, -- Not using BINARY(16) because it is a simple DB app
     name VARCHAR(150) NOT NULL,
@@ -107,6 +108,7 @@ CREATE TABLE classes (
     CONSTRAINT chk_classes_time CHECK (ends_at > starts_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- Membership Subscriptions
 CREATE TABLE membership_subscriptions (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, 
     member_id BIGINT UNSIGNED NOT NULL, 
