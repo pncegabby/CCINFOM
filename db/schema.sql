@@ -127,6 +127,7 @@ CREATE TABLE membership_subscriptions (
     CONSTRAINT fk_membership_plan
         FOREIGN KEY (plan_id) REFERENCES membership_plans(id)
 );
+<<<<<<< HEAD
 
 -- Class Bookings Record Management
 CREATE TABLE bookings (
@@ -150,3 +151,5 @@ CREATE TABLE bookings (
 
 CREATE INDEX idx_bookings_class_status ON bookings (class_id, status);
 CREATE INDEX idx_bookings_member ON bookings (member_id);
+=======
+>>>>>>> 809365a7e1a9a1cb3384891e456f55ba48bb3a71
