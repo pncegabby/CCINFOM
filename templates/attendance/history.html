@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+
+{% block body %}
+<div class="space-y-6">
+  <!-- Page Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900">Attendance History &amp; 30-Day Daily Average</h1>
+      <p class="text-sm text-gray-500 mt-1">
+        Filter attendance logs by member or date range, inspect individual records, or fix mistakes by deleting a row.
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      {% if filters.view == 'avg_30d' %}
+        <a href="{{ url_for('attendance.history') }}"
+          class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50">
+          Show All Records
+        </a>
+      {% else %}
+        <a href="{{ url_for('attendance.history', view='avg_30d') }}"
+          class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50">
+          30-Day Daily Avg View
+        </a>
+      {% endif %}
+      <a href="{{ url_for('attendance.terminal') }}"
+        style="background-color: #15803d; color: #ffffff;"
+        class="px-4 py-2 text-sm font-semibold rounded-xl hover:opacity-90">
+        Back to Check-In Terminal
+      </a>
+    </div>
+  </div>
+
+  <!-- Selected Record Detail Card -->
+  {% if selected_record %}
+    <section class="p-6 bg-green-50/60 border border-green-200 rounded-2xl space-y-4" aria-labelledby="detail-heading">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 id="detail-heading" class="text-lg font-bold text-gray-900">
+            Attendance Record #{{ selected_record.id }}
+          </h2>
+          <p class="text-xs text-gray-500">Specific visit record view</p>
+        </div>
+        <a href="{{ url_for('attendance.history') }}"
+           class="self-start px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
+          Close Detail
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <article class="p-4 bg-white border border-green-100 rounded-xl">
+          <span class="block text-xs font-medium text-gray-500">Member (ID #{{ selected_record.member_id }})</span>
+          <strong class="block text-sm font-bold text-gray-900 mt-1">{{ selected_record.fullname }}</strong>
+          <div class="text-xs text-gray-500 mt-0.5">{{ selected_record.email }} &bull; {{ selected_record.phone_no }}</div>
+        </article>
+        <article class="p-4 bg-white border border-green-100 rounded-xl">
+          <span class="block text-xs font-medium text-gray-500">Check-In Time</span>
+          <strong class="block text-sm font-bold text-gray-900 mt-1">
+            {{ selected_record.check_in_time.strftime('%b %d, %Y %I:%M %p') }}
+          </strong>
+        </article>
+        <article class="p-4 bg-white border border-green-100 rounded-xl">
+          <span class="block text-xs font-medium text-gray-500">Check-Out Time</span>
+          <strong class="block text-sm font-bold text-gray-900 mt-1">
+            {% if selected_record.check_out_time %}
+              {{ selected_record.check_out_time.strftime('%b %d, %Y %I:%M %p') }}
+            {% else %}
+              Still Inside (NULL)
+            {% endif %}
+          </strong>
+        </article>
+        <article class="p-4 bg-white border border-green-100 rounded-xl">
+          <span class="block text-xs font-medium text-gray-500">Duration / Created</span>
+          <strong class="block text-sm font-bold text-gray-900 mt-1">{{ selected_record.duration_minutes }} min</strong>
+          <div class="text-xs text-gray-500 mt-0.5">
+            Created {{ selected_record.created_at.strftime('%b %d, %Y %I:%M %p') }}
+          </div>
+        </article>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 pt-1">
+        {% if not selected_record.check_out_time %}
+          <form action="{{ url_for('attendance.check_out', attendance_id=selected_record.id) }}"
+                method="POST"
+                class="flex flex-wrap items-center gap-2">
+            <input type="hidden" name="next" value="detail">
+            <label for="detail-checkout" class="text-xs font-medium text-gray-700">Optional custom check-out:</label>
+            <input type="datetime-local" id="detail-checkout" name="check_out_time"
+                   class="px-3 py-1.5 text-xs border border-gray-300 rounded-lg bg-white">
+            <button type="submit"
+                    class="px-3 py-1.5 text-xs font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 cursor-pointer">
+              Record Check-Out
+            </button>
+          </form>
+        {% endif %}
+        <form action="{{ url_for('attendance.delete_record', attendance_id=selected_record.id) }}"
+              method="POST"
+              onsubmit="return confirm('Permanently delete mistaken attendance record #{{ selected_record.id }}?');">
+          <button type="submit"
+                  class="px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
+            Delete Mistaken Record
+          </button>
+        </form>
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- Filter Bar -->
+  <section class="p-5 bg-white border border-gray-200 rounded-2xl" aria-label="Filter attendance records">
+    <form action="{{ url_for('attendance.history') }}" method="GET"
+          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+      <div>
+        <label for="member_id" class="block text-xs font-medium text-gray-700 mb-1">Filter by Member</label>
+        <select id="member_id" name="member_id"
+                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-green-600">
+          <option value="">All Members</option>
+          {% for m in member_options %}
+            <option value="{{ m.id }}" {% if filters.member_id == m.id|string %}selected{% endif %}>
+              {{ m.fullname }} (#{{ m.id }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="q" class="block text-xs font-medium text-gray-700 mb-1">Search Name or Email</label>
+        <input type="search" id="q" name="q" value="{{ filters.q }}" placeholder="Search member..."
+               autocorrect="off" autocapitalize="none" spellcheck="false"
+               class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-600">
+      </div>
+
+      <div>
+        <label for="status" class="block text-xs font-medium text-gray-700 mb-1">Session Status</label>
+        <select id="status" name="status"
+                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-green-600">
+          <option value="all" {% if filters.status == 'all' %}selected{% endif %}>All Sessions</option>
+          <option value="open" {% if filters.status == 'open' %}selected{% endif %}>Open (Inside Now)</option>
+          <option value="closed" {% if filters.status == 'closed' %}selected{% endif %}>Completed (Checked Out)</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="date_from" class="block text-xs font-medium text-gray-700 mb-1">Check-In From</label>
+        <input type="date" id="date_from" name="date_from" value="{{ filters.date_from }}"
+               class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-600">
+      </div>
+
+      <div>
+        <label for="date_to" class="block text-xs font-medium text-gray-700 mb-1">Check-In To</label>
+        <input type="date" id="date_to" name="date_to" value="{{ filters.date_to }}"
+               class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-600">
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="submit"
+                class="flex-1 py-2 px-3 text-sm font-semibold text-white bg-green-700 rounded-xl hover:bg-green-800 cursor-pointer">
+          Apply
+        </button>
+        <a href="{{ url_for('attendance.history') }}"
+           class="py-2 px-3 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200">
+          Reset
+        </a>
+      </div>
+    </form>
+  </section>
+
+  <!-- Filtered Metrics & 30-Day Daily Average -->
+  <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Attendance metrics">
+    <article class="p-5 bg-white border border-gray-200 rounded-2xl">
+      <span class="block text-xs font-medium text-gray-500 uppercase tracking-wider">30-Day Avg Members / Day</span>
+      <strong class="block text-2xl font-bold text-green-700 mt-1">{{ "%.2f"|format(summary.avg_daily_30d) }}</strong>
+      <span class="block text-xs text-gray-500 mt-1">
+        {{ summary.total_unique_member_days_30d }} unique member-days &divide; 30
+      </span>
+    </article>
+    <article class="p-5 bg-white border border-gray-200 rounded-2xl">
+      <span class="block text-xs font-medium text-gray-500 uppercase tracking-wider">Matching Records</span>
+      <strong class="block text-2xl font-bold text-gray-900 mt-1">{{ summary.total }}</strong>
+    </article>
+    <article class="p-5 bg-white border border-gray-200 rounded-2xl">
+      <span class="block text-xs font-medium text-gray-500 uppercase tracking-wider">Open Sessions</span>
+      <strong class="block text-2xl font-bold text-amber-600 mt-1">{{ summary.open_count }}</strong>
+    </article>
+    <article class="p-5 bg-white border border-gray-200 rounded-2xl">
+      <span class="block text-xs font-medium text-gray-500 uppercase tracking-wider">Avg Completed Duration</span>
+      <strong class="block text-2xl font-bold text-gray-900 mt-1">{{ summary.avg_duration }} min</strong>
+    </article>
+  </section>
+
+  <!-- 30-Day Daily Unique Member Breakdown -->
+  {% if filters.view == 'avg_30d' %}
+    <section class="p-6 bg-white border border-gray-200 rounded-2xl space-y-4" aria-labelledby="avg30-heading">
+      <div>
+        <h2 id="avg30-heading" class="text-lg font-semibold text-gray-900">Past 30 Days Daily Unique Member Breakdown</h2>
+        <p class="text-xs text-gray-500 mt-1">
+          Counts distinct <code class="text-gray-700">member_id</code> visits per day over the past 30 days and divides the total ({{ summary.total_unique_member_days_30d }}) by 30 (days without visits count as 0), giving <strong class="text-gray-900">{{ "%.2f"|format(summary.avg_daily_30d) }}</strong> members/day.
+        </p>
+      </div>
+
+      {% if daily_30d %}
+        <div class="overflow-x-auto border border-gray-200 rounded-xl">
+          <table class="min-w-full divide-y divide-gray-200 text-sm">
+            <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              <tr>
+                <th class="px-4 py-3">Date</th>
+                <th class="px-4 py-3">Unique Members Attended</th>
+                <th class="px-4 py-3">Total Check-In Rows</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 bg-white">
+              {% for d in daily_30d %}
+                <tr class="hover:bg-gray-50">
+                  <td class="px-4 py-3 font-medium text-gray-900">{{ d.visit_day.strftime('%b %d, %Y') }}</td>
+                  <td class="px-4 py-3 font-bold text-gray-900">{{ d.unique_members }}</td>
+                  <td class="px-4 py-3 text-gray-600">{{ d.total_checkins }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-sm text-gray-500">No check-ins recorded in the last 30 days.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  <!-- Attendance Log Table -->
+  <section class="p-6 bg-white border border-gray-200 rounded-2xl space-y-4" aria-labelledby="history-table-heading">
+    <h2 id="history-table-heading" class="text-lg font-semibold text-gray-900">Visit Logs</h2>
+
+    {% if records %}
+      <div class="overflow-x-auto border border-gray-200 rounded-xl">
+        <table class="min-w-full divide-y divide-gray-200 text-sm">
+          <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+            <tr>
+              <th class="px-4 py-3">ID</th>
+              <th class="px-4 py-3">Member</th>
+              <th class="px-4 py-3">Check-In</th>
+              <th class="px-4 py-3">Check-Out</th>
+              <th class="px-4 py-3">Duration</th>
+              <th class="px-4 py-3">Status</th>
+              <th class="px-4 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 bg-white">
+            {% for r in records %}
+              <tr class="hover:bg-gray-50">
+                <td class="px-4 py-3 font-medium text-green-700">
+                  <a href="{{ url_for('attendance.view_record', attendance_id=r.id) }}" class="hover:underline">#{{ r.id }}</a>
+                </td>
+                <td class="px-4 py-3">
+                  <div class="font-medium text-gray-900">{{ r.fullname }}</div>
+                  <div class="text-xs text-gray-500">{{ r.email }}</div>
+                </td>
+                <td class="px-4 py-3 text-gray-600">{{ r.check_in_time.strftime('%b %d, %Y %I:%M %p') }}</td>
+                <td class="px-4 py-3 text-gray-600">
+                  {% if r.check_out_time %}
+                    {{ r.check_out_time.strftime('%b %d, %Y %I:%M %p') }}
+                  {% else %}
+                    <span class="text-gray-400">Still inside</span>
+                  {% endif %}
+                </td>
+                <td class="px-4 py-3 text-gray-700">{{ r.duration_minutes }} min</td>
+                <td class="px-4 py-3">
+                  {% if r.check_out_time %}
+                    <span class="px-2.5 py-0.5 text-xs font-medium bg-green-100 text-green-800 rounded-full">Completed</span>
+                  {% else %}
+                    <span class="px-2.5 py-0.5 text-xs font-medium bg-amber-100 text-amber-800 rounded-full">Open</span>
+                  {% endif %}
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <div class="inline-flex items-center gap-2">
+                    <a href="{{ url_for('attendance.view_record', attendance_id=r.id) }}"
+                       class="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200">
+                      View
+                    </a>
+                    {% if not r.check_out_time %}
+                      <form action="{{ url_for('attendance.check_out', attendance_id=r.id) }}" method="POST">
+                        <input type="hidden" name="next" value="history">
+                        <button type="submit"
+                                class="px-3 py-1.5 text-xs font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 cursor-pointer">
+                          Check Out
+                        </button>
+                      </form>
+                    {% endif %}
+                    <form action="{{ url_for('attendance.delete_record', attendance_id=r.id) }}"
+                          method="POST"
+                          onsubmit="return confirm('Delete mistaken attendance record #{{ r.id }} for {{ r.fullname }}?');">
+                      <button type="submit"
+                              class="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 cursor-pointer">
+                        Delete
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="p-8 text-center border border-dashed border-gray-200 rounded-xl">
+        <p class="text-sm text-gray-500">No attendance records match your current filters.</p>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

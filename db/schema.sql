@@ -6,6 +6,7 @@ USE animo_fitness_db;
 DROP TABLE IF EXISTS payments;
 DROP TABLE IF EXISTS class_bookings;
 DROP TABLE IF EXISTS member_attendance;
+DROP TABLE IF EXISTS attendance;
 DROP TABLE IF EXISTS membership_subscriptions;
 DROP TABLE IF EXISTS classes;
 DROP TABLE IF EXISTS staff;
@@ -35,6 +36,25 @@ CREATE TABLE membership_plans (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
 ) ENGINE=InnoDB; -- Explicitly stating the engine even if its the default
 
+-- Attendance Record Management
+CREATE TABLE member_attendance (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    member_id BIGINT UNSIGNED NOT NULL,
+    check_in_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    check_out_time DATETIME NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    open_session_flag TINYINT GENERATED ALWAYS AS (
+        IF(check_out_time IS NULL, 1, NULL)
+    ) STORED,
+    CONSTRAINT chk_attendance_times
+        CHECK (check_out_time IS NULL OR check_out_time > check_in_time),
+    CONSTRAINT uq_open_session_lock UNIQUE (member_id, open_session_flag),
+    CONSTRAINT fk_attendance_member
+        FOREIGN KEY (member_id) REFERENCES members(id)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB;
+CREATE INDEX idx_attendance_checkin ON attendance (check_in_time);
+CREATE INDEX idx_attendance_member ON attendance (member_id);
 
 -- Staff table
 CREATE TABLE staff (

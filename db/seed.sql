@@ -1,3 +1,5 @@
+SET FOREIGN_KEY_CHECKS = 0;
+
 TRUNCATE TABLE membership_plans;
 
 INSERT INTO membership_plans (id, name, description, fee, duration_days, status, created_at) -- No need for updated_at because it updates automatically
@@ -41,3 +43,5 @@ VALUES
     -- Members created older than 30 days who are Inactive
     (11, 'Antonio Luna',           'antonio.luna@gmail.com',      '09209012345', 'Inactive', NOW() - INTERVAL 60 DAY, NOW() - INTERVAL 15 DAY),
     (12, 'Patricia Reyes',         'patricia.reyes@gmail.com',    '09087654321', 'Inactive', NOW() - INTERVAL 150 DAY, NOW() - INTERVAL 30 DAY);
+
+SET FOREIGN_KEY_CHECKS = 1;
