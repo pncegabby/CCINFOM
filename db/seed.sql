@@ -1,7 +1,7 @@
 SET FOREIGN_KEY_CHECKS = 0;
 
 TRUNCATE TABLE membership_subscriptions;
-TRUNCATE TABLE membership_plans;
+-- Run seed.sql once after creating a fresh database.
 
 INSERT INTO membership_plans (id, name, description, fee, duration_days, status, created_at) -- No need for updated_at because it updates automatically
 VALUES 
@@ -44,6 +44,204 @@ VALUES
     -- Members created older than 30 days who are Inactive
     (11, 'Antonio Luna',           'antonio.luna@gmail.com',      '09209012345', 'Inactive', NOW() - INTERVAL 60 DAY, NOW() - INTERVAL 15 DAY),
     (12, 'Patricia Reyes',         'patricia.reyes@gmail.com',    '09087654321', 'Inactive', NOW() - INTERVAL 150 DAY, NOW() - INTERVAL 30 DAY);
+
+
+-- ----------------------------------------------------------------------------
+-- Staff Dummy Seed Data
+-- ----------------------------------------------------------------------------
+INSERT INTO staff
+    (id, fullname, role, email, phone_no, monthly_salary,
+     is_active, created_at)
+VALUES
+    -- Recent trainers earning more than 10,000
+    (1, 'Miguel Reyes', 'Trainer', 'miguel.reyes@example.com',
+     '09171000001', 18000.00, 1, NOW() - INTERVAL 5 DAY),
+
+    (2, 'Angela Santos', 'Trainer', 'angela.santos@example.com',
+     '09171000002', 22000.00, 1, NOW() - INTERVAL 12 DAY),
+
+    -- Trainers earning exactly or below 10,000
+    (3, 'Daniel Cruz', 'Trainer', 'daniel.cruz@example.com',
+     '09171000003', 10000.00, 1, NOW() - INTERVAL 8 DAY),
+
+    (4, 'Paolo Garcia', 'Trainer', 'paolo.garcia@example.com',
+     '09171000004', 9000.00, 1, NOW() - INTERVAL 15 DAY),
+
+    -- Trainer hired more than 30 days ago
+    (5, 'Isabel Torres', 'Trainer', 'isabel.torres@example.com',
+     '09171000005', 25000.00, 1, NOW() - INTERVAL 60 DAY),
+
+    -- Staff members with different roles
+    (6, 'Andrea Flores', 'Manager', 'andrea.flores@example.com',
+     '09171000006', 35000.00, 1, NOW() - INTERVAL 10 DAY),
+
+    (7, 'Carlo Mendoza', 'Receptionist', 'carlo.mendoza@example.com',
+     '09171000007', 15000.00, 1, NOW() - INTERVAL 7 DAY),
+
+    (8, 'Sofia Ramos', 'Trainer', 'sofia.ramos@example.com',
+     '09171000008', 19500.00, 1, NOW() - INTERVAL 20 DAY),
+
+    -- Inactive staff
+    (9, 'Bianca Lim', 'Receptionist', 'bianca.lim@example.com',
+     '09171000009', 14000.00, 0, NOW() - INTERVAL 45 DAY),
+
+    (10, 'Gabriel Aquino', 'Manager', 'gabriel.aquino@example.com',
+     '09171000010', 40000.00, 1, NOW() - INTERVAL 90 DAY);
+
+
+-- ----------------------------------------------------------------------------
+-- Scheduled Classes Dummy Seed Data
+-- ----------------------------------------------------------------------------
+INSERT INTO classes
+    (id, trainer_id, title, fee, capacity, room_number,
+     is_active, starts_at, ends_at)
+VALUES
+    -- Classes that satisfy the Room 1B filter
+    (1, 1, 'Morning Yoga', 250.00, 20, '1B', 1,
+     TIMESTAMP(CURDATE() + INTERVAL 1 DAY, '09:00:00'),
+     TIMESTAMP(CURDATE() + INTERVAL 1 DAY, '10:30:00')),
+
+    (2, 2, 'Strength Training', 350.00, 25, '1B', 1,
+     TIMESTAMP(CURDATE() + INTERVAL 2 DAY, '10:00:00'),
+     TIMESTAMP(CURDATE() + INTERVAL 2 DAY, '12:00:00')),
+
+    (3, 8, 'Full Body Workout', 300.00, 18, '1B', 1,
+     TIMESTAMP(CURDATE() + INTERVAL 3 DAY, '14:00:00'),
+     TIMESTAMP(CURDATE() + INTERVAL 3 DAY, '15:30:00')),
+
+    -- Different room
+    (4, 1, 'Pilates', 250.00, 20, '1A', 1,
+     TIMESTAMP(CURDATE() + INTERVAL 4 DAY, '09:00:00'),
+     TIMESTAMP(CURDATE() + INTERVAL 4 DAY, '10:30:00')),
+
+    -- Exactly one hour
+    (5, 2, 'Cardio Blast', 200.00, 25, '1B', 1,
+     TIMESTAMP(CURDATE() + INTERVAL 5 DAY, '10:00:00'),
+     TIMESTAMP(CURDATE() + INTERVAL 5 DAY, '11:00:00')),
+
+    -- Capacity exactly 15
+    (6, 3, 'Core Training', 200.00, 15, '1B', 1,
+     TIMESTAMP(CURDATE() + INTERVAL 6 DAY, '13:00:00'),
+     TIMESTAMP(CURDATE() + INTERVAL 6 DAY, '14:30:00')),
+
+    -- Duration less than one hour
+    (7, 4, 'Quick HIIT', 150.00, 20, '1B', 1,
+     TIMESTAMP(CURDATE() + INTERVAL 7 DAY, '08:00:00'),
+     TIMESTAMP(CURDATE() + INTERVAL 7 DAY, '08:45:00')),
+
+    -- Other scheduled classes
+    (8, 5, 'Boxing Fundamentals', 400.00, 30, '1A', 1,
+     TIMESTAMP(CURDATE() + INTERVAL 8 DAY, '15:00:00'),
+     TIMESTAMP(CURDATE() + INTERVAL 8 DAY, '17:00:00')),
+
+    (9, 8, 'Flexibility Training', 150.00, 12, '1B', 1,
+     TIMESTAMP(CURDATE() + INTERVAL 9 DAY, '09:00:00'),
+     TIMESTAMP(CURDATE() + INTERVAL 9 DAY, '10:30:00')),
+
+    -- Inactive class
+    (10, 1, 'Beginner Aerobics', 200.00, 20, '2A', 0,
+     TIMESTAMP(CURDATE() + INTERVAL 10 DAY, '10:00:00'),
+     TIMESTAMP(CURDATE() + INTERVAL 10 DAY, '11:30:00'));
+
+
+
+-- ----------------------------------------------------------------------------
+-- Staff Dummy Seed Data
+-- ----------------------------------------------------------------------------
+INSERT INTO staff
+    (id, fullname, role, email, phone_no, monthly_salary,
+     is_active, created_at)
+VALUES
+    -- Recent trainers earning more than 10,000
+    (1, 'Miguel Reyes', 'Trainer', 'miguel.reyes@example.com',
+     '09171000001', 18000.00, 1, NOW() - INTERVAL 5 DAY),
+
+    (2, 'Angela Santos', 'Trainer', 'angela.santos@example.com',
+     '09171000002', 22000.00, 1, NOW() - INTERVAL 12 DAY),
+
+    -- Trainers earning exactly or below 10,000
+    (3, 'Daniel Cruz', 'Trainer', 'daniel.cruz@example.com',
+     '09171000003', 10000.00, 1, NOW() - INTERVAL 8 DAY),
+
+    (4, 'Paolo Garcia', 'Trainer', 'paolo.garcia@example.com',
+     '09171000004', 9000.00, 1, NOW() - INTERVAL 15 DAY),
+
+    -- Trainer hired more than 30 days ago
+    (5, 'Isabel Torres', 'Trainer', 'isabel.torres@example.com',
+     '09171000005', 25000.00, 1, NOW() - INTERVAL 60 DAY),
+
+    -- Staff members with different roles
+    (6, 'Andrea Flores', 'Manager', 'andrea.flores@example.com',
+     '09171000006', 35000.00, 1, NOW() - INTERVAL 10 DAY),
+
+    (7, 'Carlo Mendoza', 'Receptionist', 'carlo.mendoza@example.com',
+     '09171000007', 15000.00, 1, NOW() - INTERVAL 7 DAY),
+
+    (8, 'Sofia Ramos', 'Trainer', 'sofia.ramos@example.com',
+     '09171000008', 19500.00, 1, NOW() - INTERVAL 20 DAY),
+
+    -- Inactive staff
+    (9, 'Bianca Lim', 'Receptionist', 'bianca.lim@example.com',
+     '09171000009', 14000.00, 0, NOW() - INTERVAL 45 DAY),
+
+    (10, 'Gabriel Aquino', 'Manager', 'gabriel.aquino@example.com',
+     '09171000010', 40000.00, 1, NOW() - INTERVAL 90 DAY);
+
+
+-- ----------------------------------------------------------------------------
+-- Scheduled Classes Dummy Seed Data
+-- ----------------------------------------------------------------------------
+INSERT INTO classes
+    (id, trainer_id, title, fee, capacity, room_number,
+     is_active, starts_at, ends_at)
+VALUES
+    -- Classes that satisfy the Room 1B filter
+    (1, 1, 'Morning Yoga', 250.00, 20, '1B', 1,
+     TIMESTAMP(CURDATE() + INTERVAL 1 DAY, '09:00:00'),
+     TIMESTAMP(CURDATE() + INTERVAL 1 DAY, '10:30:00')),
+
+    (2, 2, 'Strength Training', 350.00, 25, '1B', 1,
+     TIMESTAMP(CURDATE() + INTERVAL 2 DAY, '10:00:00'),
+     TIMESTAMP(CURDATE() + INTERVAL 2 DAY, '12:00:00')),
+
+    (3, 8, 'Full Body Workout', 300.00, 18, '1B', 1,
+     TIMESTAMP(CURDATE() + INTERVAL 3 DAY, '14:00:00'),
+     TIMESTAMP(CURDATE() + INTERVAL 3 DAY, '15:30:00')),
+
+    -- Different room
+    (4, 1, 'Pilates', 250.00, 20, '1A', 1,
+     TIMESTAMP(CURDATE() + INTERVAL 4 DAY, '09:00:00'),
+     TIMESTAMP(CURDATE() + INTERVAL 4 DAY, '10:30:00')),
+
+    -- Exactly one hour
+    (5, 2, 'Cardio Blast', 200.00, 25, '1B', 1,
+     TIMESTAMP(CURDATE() + INTERVAL 5 DAY, '10:00:00'),
+     TIMESTAMP(CURDATE() + INTERVAL 5 DAY, '11:00:00')),
+
+    -- Capacity exactly 15
+    (6, 3, 'Core Training', 200.00, 15, '1B', 1,
+     TIMESTAMP(CURDATE() + INTERVAL 6 DAY, '13:00:00'),
+     TIMESTAMP(CURDATE() + INTERVAL 6 DAY, '14:30:00')),
+
+    -- Duration less than one hour
+    (7, 4, 'Quick HIIT', 150.00, 20, '1B', 1,
+     TIMESTAMP(CURDATE() + INTERVAL 7 DAY, '08:00:00'),
+     TIMESTAMP(CURDATE() + INTERVAL 7 DAY, '08:45:00')),
+
+    -- Other scheduled classes
+    (8, 5, 'Boxing Fundamentals', 400.00, 30, '1A', 1,
+     TIMESTAMP(CURDATE() + INTERVAL 8 DAY, '15:00:00'),
+     TIMESTAMP(CURDATE() + INTERVAL 8 DAY, '17:00:00')),
+
+    (9, 8, 'Flexibility Training', 150.00, 12, '1B', 1,
+     TIMESTAMP(CURDATE() + INTERVAL 9 DAY, '09:00:00'),
+     TIMESTAMP(CURDATE() + INTERVAL 9 DAY, '10:30:00')),
+
+    -- Inactive class
+    (10, 1, 'Beginner Aerobics', 200.00, 20, '2A', 0,
+     TIMESTAMP(CURDATE() + INTERVAL 10 DAY, '10:00:00'),
+     TIMESTAMP(CURDATE() + INTERVAL 10 DAY, '11:30:00'));
+
 
 -- ----------------------------------------------------------------------------
 -- Membership Subscriptions Dummy Seed Data

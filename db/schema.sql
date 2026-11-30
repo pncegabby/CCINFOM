@@ -63,8 +63,7 @@ CREATE INDEX idx_attendance_member ON attendance (member_id);
 CREATE TABLE staff (
     id INT NOT NULL AUTO_INCREMENT,
     fullname VARCHAR(100) NOT NULL,
-    role VARCHAR(50) NOT NULL,
-    email VARCHAR(255) NOT NULL,
+    role ENUM('Trainer', 'Receptionist', 'Manager') NOT NULL,    email VARCHAR(255) NOT NULL,
     phone_no VARCHAR(20) DEFAULT NULL,
     monthly_salary DECIMAL(10,2) NOT NULL,
     is_active TINYINT(1) NOT NULL DEFAULT 1,

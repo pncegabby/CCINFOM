@@ -132,10 +132,16 @@
 
         <div class="flex flex-col gap-1">
             <label for="new-role">Role</label>
-            <input id="new-role" name="role" type="text"
-                   maxlength="50" list="staff-roles" required
-                   placeholder="Trainer"
-                   class="border border-gray-300 rounded-xl p-2 w-full">
+            <select id="new-role" name="role" required
+                    class="border border-gray-300 rounded-xl p-2 w-full"
+                    style="padding: 10px 12px;">
+
+                <option value="" disabled selected>Select a role</option>
+                <option value="Trainer">Trainer</option>
+                <option value="Receptionist">Receptionist</option>
+                <option value="Manager">Manager</option>
+
+            </select>
         </div>
 
         <div class="flex flex-col gap-1">
@@ -270,12 +276,28 @@
         </div>
 
         <div class="flex flex-col gap-1">
-            <label for="edit-role-{{ staff.id }}">Role</label>
-            <input id="edit-role-{{ staff.id }}"
-                   name="role" type="text"
-                   value="{{ staff.role }}"
-                   maxlength="50" list="staff-roles" required
-                   class="border border-gray-300 rounded-xl p-2 w-full">
+            <label for="edit-role-{{ staff.id }}">Role</label>   
+            <select id="edit-role-{{ staff.id }}"
+                    name="role" required
+                    class="border border-gray-300 rounded-xl p-2 w-full"
+                    style="padding: 10px 12px;">
+
+                <option value="Trainer"
+                    {% if staff.role == 'Trainer' %}selected{% endif %}>
+                    Trainer
+                </option>
+
+                <option value="Receptionist"
+                    {% if staff.role == 'Receptionist' %}selected{% endif %}>
+                    Receptionist
+                </option>
+
+                <option value="Manager"
+                    {% if staff.role == 'Manager' %}selected{% endif %}>
+                    Manager
+                </option>
+
+            </select>
         </div>
 
         <div class="flex flex-col gap-1">
@@ -324,11 +346,5 @@
 </dialog>
 
 {% endfor %}
-
-<datalist id="staff-roles">
-    <option value="Trainer">
-    <option value="Receptionist">
-    <option value="Manager">
-</datalist>
 
 {% endblock %}
