@@ -62,4 +62,6 @@ def list_staff_report():
         month_title=month_title,
         trainers_with_classes=trainers_with_classes,
         total_classes_scheduled=total_classes_scheduled,
+        section="Reports", 
+        page="Staff Report"
     )

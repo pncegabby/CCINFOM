@@ -116,10 +116,16 @@
             'members.list_members': ('Customers', 'Members'),
             'subscriptions.list_subscriptions': ('Customers', 'Subscriptions'),
             'plans.list_plans': ('Customers', 'Plans'),
-            'attendance.list_attendance': ('Customers', 'Attendance Records'),
+            'attendance.list_attendance': ('Customers', 'Attendance'),
+            'attendance.terminal': ('Customers', 'Attendance'),
+            'attendance.history': ('Customers', 'Attendance'),
+            'attendance.view_record': ('Customers', 'Attendance'),
             'staff.list_staff': ('Management', 'Staff Records'),
             'classes.list_classes': ('Management', 'Classes'),
             'bookings.list_bookings': ('Management', 'Bookings'),
+            'bookings.view_booking': ('Management', 'Bookings'),
+            'bookings.create_booking': ('Management', 'Bookings'),
+            'bookings.edit_booking': ('Management', 'Bookings'),
             'payments.list_payments': ('Management', 'Payments'),
             'members_report.list_members_report': ('Reports', 'Members Report'),
             'subscriptions_report.list_subscriptions_report': ('Reports', 'Member Subscriptions'),
@@ -130,10 +136,15 @@
         {% set current = nav_map.get(request.endpoint, ('App', 'Page')) %}
 
         <div class="border-b-2 border-gray-200 p-6 sticky top-0 bg-white">
-            
             <span class="text-sm text-gray-400 mr-4">{{ current[0] }}</span>
             <span class="text-sm text-gray-400 mr-4">/</span>
-            <span class="text-sm">{{ current[1] }}</span>
+            {% if subpage %}
+                <a href="{{ url_for('attendance.terminal') }}" class="text-sm text-gray-400 hover:text-gray-700 mr-4">{{ current[1] }}</a>
+                <span class="text-sm text-gray-400 mr-4">/</span>
+                <span class="text-sm">{{ subpage }}</span>
+            {% else %}
+                <span class="text-sm">{{ current[1] }}</span>
+            {% endif %}
         </div>
 
         <main class="p-8">

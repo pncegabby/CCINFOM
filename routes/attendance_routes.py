@@ -105,6 +105,8 @@ def terminal():
 
     return render_template(
         "attendance/terminal.html",
+        section="Customers",
+        page="Attendance",
         open_sessions=open_sessions,
         members=members,
         stats={
@@ -123,14 +125,14 @@ def check_in():
     raw_check_in = request.form.get("check_in_time", "").strip()
 
     if not raw_member_id.isdigit():
-        flash("Please select a valid member before checking in.", "danger")
+        flash("Please select a valid member before checking in.", "error")
         return redirect(url_for("attendance.terminal"))
 
     custom_check_in = None
     if raw_check_in:
         custom_check_in = _parse_datetime_local(raw_check_in)
         if custom_check_in is None:
-            flash("Invalid check-in date/time format.", "danger")
+            flash("Invalid check-in date/time format.", "error")
             return redirect(url_for("attendance.terminal"))
 
     member_id = int(raw_member_id)
@@ -155,13 +157,13 @@ def check_in():
             ).mappings().first()
 
             if not member:
-                flash("Selected member does not exist.", "danger")
+                flash("Selected member does not exist.", "error")
                 return redirect(url_for("attendance.terminal"))
 
             if member["member_status"] != "Active":
                 flash(
                     f"{member['fullname']} is Inactive and cannot check in.",
-                    "danger",
+                    "error",
                 )
                 return redirect(url_for("attendance.terminal"))
 
@@ -229,7 +231,9 @@ def check_out(attendance_id):
     if raw_check_out:
         custom_check_out = _parse_datetime_local(raw_check_out)
         if custom_check_out is None:
-            flash("Invalid check-out date/time format.", "danger")
+            flash("Invalid check-out date/time format.", "error")
+            if next_view == "detail":
+                return redirect(url_for("attendance.view_record", attendance_id=attendance_id))
             return redirect(url_for("attendance.history"))
 
     with engine.begin() as conn:
@@ -244,7 +248,7 @@ def check_out(attendance_id):
         ).mappings().first()
 
         if not session:
-            flash("Attendance record not found.", "danger")
+            flash("Attendance record not found.", "error")
         elif session["check_out_time"] is not None:
             flash(
                 f"Record #{attendance_id} for {session['fullname']} is already checked out.",
@@ -255,7 +259,7 @@ def check_out(attendance_id):
                 if custom_check_out <= session["check_in_time"]:
                     flash(
                         "Check-out time must be strictly later than check-in time.",
-                        "danger",
+                        "error",
                     )
                     if next_view == "detail":
                         return redirect(url_for("attendance.view_record", attendance_id=attendance_id))
@@ -317,7 +321,7 @@ def delete_record(attendance_id):
         ).mappings().first()
 
         if not record:
-            flash("Attendance record not found.", "danger")
+            flash("Attendance record not found.", "error")
         else:
             conn.execute(
                 text("DELETE FROM member_attendance WHERE id = :attendance_id"),
@@ -471,7 +475,14 @@ def _fetch_history_context(selected_id=None):
 def history():
     """Filterable attendance log by member_id, date range, status, and 30-day daily average view."""
     ctx = _fetch_history_context()
-    return render_template("attendance/history.html", **ctx)
+    subpage = "30-Day Daily Avg" if ctx["filters"]["view"] == "avg_30d" else "Attendance Logs"
+    return render_template(
+        "attendance/history.html",
+        section="Customers",
+        page="Attendance",
+        subpage=subpage,
+        **ctx,
+    )
 
 
 @attendance_bp.route("/<int:attendance_id>")
@@ -479,6 +490,12 @@ def view_record(attendance_id):
     """View a specific attendance record by id."""
     ctx = _fetch_history_context(selected_id=attendance_id)
     if ctx["selected_record"] is None:
-        flash(f"Attendance record #{attendance_id} not found.", "danger")
+        flash(f"Attendance record #{attendance_id} not found.", "error")
         return redirect(url_for("attendance.history"))
-    return render_template("attendance/history.html", **ctx)
+    return render_template(
+        "attendance/history.html",
+        section="Customers",
+        page="Attendance",
+        subpage=f"Record #{attendance_id}",
+        **ctx,
+    )
