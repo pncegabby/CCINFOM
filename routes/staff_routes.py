@@ -29,6 +29,9 @@ def validate_staff_form():
     if not all([fullname, role, email, phone_no, salary_input]):
         return None, 'Please complete every field.'
 
+    if role not in ('Trainer', 'Receptionist', 'Manager'):
+        return None, 'Please select a valid staff role.'
+
     if (len(fullname) > 100 or len(role) > 50 or
             len(email) > 255 or len(phone_no) > 20):
         return None, 'One or more fields exceed the allowed length.'
