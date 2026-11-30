@@ -9,7 +9,7 @@
     <div class="flex flex-wrap items-center gap-3">
         <!-- Month & Year Selector -->
         <form method="GET" action="{{ url_for('subscriptions_report.list_subscriptions_report') }}" class="flex items-center gap-3">
-            <label class="flex items-center gap-2 border border-gray-300 rounded-full px-4 py-2 hover:bg-gray-50 transition-colors cursor-pointer">
+            <label class="flex items-center gap-2 border border-gray-300 rounded-full px-4 py-2 hover:bg-gray-50 transition-colors cursor-pointer h-10">
                 <span class="text-sm text-gray-400">Period</span>
                 <input
                     type="month"
@@ -20,7 +20,7 @@
                 >
             </label>
             <noscript>
-                <button type="submit" class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors">
+                <button type="submit" class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors inline-flex items-center h-10">
                     Filter
                 </button>
             </noscript>
