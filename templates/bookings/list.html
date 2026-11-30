@@ -1,313 +1,255 @@
-{% extends "base.html" %}
+{% extends 'base.html' %}
+
+{% block head %}
+{% endblock %}
 
 {% block body %}
-<div class="space-y-6">
-  <!-- Page Header -->
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900">Class Bookings &amp; Enrollment</h1>
-      <p class="text-sm text-gray-500 mt-1">
-        Manage member class enrollments. Canceling sets status to Canceled (soft-delete) so Payments never break.
-      </p>
-    </div>
-    <div class="flex flex-wrap items-center gap-2 shrink-0">
-      {% if filters.filter == 'pending_30d' %}
-        <a href="{{ url_for('bookings.list_bookings') }}"
-           class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50">
-          Show All Bookings
-        </a>
-      {% else %}
-        <a href="{{ url_for('bookings.list_bookings', filter='pending_30d') }}"
-           class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50">
-          Pending (Past 30 Days)
-        </a>
-      {% endif %}
-      <a href="{{ url_for('bookings.create_booking') }}"
-         style="background-color: #15803d; color: #ffffff;"
-         class="px-4 py-2 text-sm font-semibold rounded-xl hover:opacity-90">
-        + New Class Booking
-      </a>
-    </div>
-  </div>
+<!-- Header -->
+<div class="pb-4 flex flex-wrap items-center justify-between gap-4">
+    <form method="GET" action="{{ url_for('bookings.list_bookings') }}" class="flex flex-wrap items-center gap-3">
+        <!-- Search -->
+        <label class="flex items-center gap-2 border border-gray-300 rounded-full px-4 py-2 hover:bg-gray-50 transition-colors">
+            <span class="text-sm text-gray-400">Search</span>
+            <input
+                type="search"
+                name="q"
+                value="{{ filters.q or '' }}"
+                placeholder="Member or class..."
+                class="text-sm text-gray-700 bg-transparent focus:outline-none focus:ring-0"
+            >
+        </label>
 
-  <!-- Selected Booking Detail Card -->
-  {% if selected_booking %}
-    <section class="p-6 bg-white border border-gray-200 rounded-2xl space-y-4" aria-labelledby="booking-detail-heading">
-      <div class="flex items-center justify-between gap-4">
-        <div>
-          <h2 id="booking-detail-heading" class="text-lg font-semibold text-gray-900">
-            Booking #{{ selected_booking.id }} Details
-          </h2>
-          <p class="text-xs text-gray-500">Specific class booking record</p>
-        </div>
-        <a href="{{ url_for('bookings.list_bookings') }}"
-           class="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200">
-          Close Detail
-        </a>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <article class="p-4 bg-gray-50 border border-gray-200 rounded-xl">
-          <span class="block text-xs font-medium text-gray-500">Member (ID #{{ selected_booking.member_id }})</span>
-          <strong class="block text-sm font-semibold text-gray-900 mt-1">{{ selected_booking.fullname }}</strong>
-          <div class="text-xs text-gray-500 mt-0.5">{{ selected_booking.email }} &bull; {{ selected_booking.phone_no or 'No phone' }}</div>
-        </article>
-        <article class="p-4 bg-gray-50 border border-gray-200 rounded-xl">
-          <span class="block text-xs font-medium text-gray-500">Class (ID #{{ selected_booking.class_id }})</span>
-          <strong class="block text-sm font-semibold text-gray-900 mt-1">{{ selected_booking.class_title }}</strong>
-          <div class="text-xs text-gray-500 mt-0.5">Room {{ selected_booking.room_number }} &bull; Trainer {{ selected_booking.trainer_name }}</div>
-        </article>
-        <article class="p-4 bg-gray-50 border border-gray-200 rounded-xl">
-          <span class="block text-xs font-medium text-gray-500">Schedule &amp; Fee</span>
-          <strong class="block text-sm font-semibold text-gray-900 mt-1">{{ selected_booking.starts_at.strftime('%b %d, %I:%M %p') }}</strong>
-          <div class="text-xs text-gray-500 mt-0.5">PHP {{ "%.2f"|format(selected_booking.fee) }}</div>
-        </article>
-        <article class="p-4 bg-gray-50 border border-gray-200 rounded-xl">
-          <span class="block text-xs font-medium text-gray-500">Status &amp; Timestamps</span>
-          <strong class="block text-sm font-semibold text-gray-900 mt-1">{{ selected_booking.status }}</strong>
-          <div class="text-xs text-gray-500 mt-0.5">
-            Created {{ selected_booking.created_at.strftime('%b %d, %Y %I:%M %p') }}<br>
-            Updated {{ selected_booking.updated_at.strftime('%b %d, %Y %I:%M %p') }}
-          </div>
-        </article>
-      </div>
-    </section>
-  {% endif %}
-
-  <!-- Filter Bar -->
-  <section class="p-5 bg-white border border-gray-200 rounded-2xl" aria-label="Filter class bookings">
-    <form action="{{ url_for('bookings.list_bookings') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-      <div>
-        <label for="q" class="block text-xs font-medium text-gray-700 mb-1">Member or Class Title</label>
-        <input type="search"
-               id="q"
-               name="q"
-               value="{{ filters.q }}"
-               placeholder="Search member or class..."
-               autocorrect="off"
-               autocapitalize="none"
-               spellcheck="false"
-               class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-600">
-      </div>
-
-      <div>
-        <label for="status" class="block text-xs font-medium text-gray-700 mb-1">Booking Status</label>
-        <select id="status" name="status"
-                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-green-600">
-          <option value="all" {% if filters.status == 'all' %}selected{% endif %}>All Statuses</option>
-          <option value="Pending" {% if filters.status == 'Pending' %}selected{% endif %}>Pending</option>
-          <option value="Confirmed" {% if filters.status == 'Confirmed' %}selected{% endif %}>Confirmed</option>
-          <option value="Attended" {% if filters.status == 'Attended' %}selected{% endif %}>Attended</option>
-          <option value="Canceled" {% if filters.status == 'Canceled' %}selected{% endif %}>Canceled (Soft-Deleted)</option>
+        <!-- Status Filter -->
+        <select
+            name="status"
+            class="border border-gray-300 rounded-full px-4 py-2 text-sm text-gray-700 bg-transparent hover:bg-gray-50 cursor-pointer focus:outline-none"
+        >
+            <option value="all" {% if filters.status == 'all' %}selected{% endif %}>All Statuses</option>
+            <option value="Pending" {% if filters.status == 'Pending' %}selected{% endif %}>Pending</option>
+            <option value="Confirmed" {% if filters.status == 'Confirmed' %}selected{% endif %}>Confirmed</option>
+            <option value="Attended" {% if filters.status == 'Attended' %}selected{% endif %}>Attended</option>
+            <option value="Canceled" {% if filters.status == 'Canceled' %}selected{% endif %}>Canceled</option>
         </select>
-      </div>
 
-      <div>
-        <label for="class_id" class="block text-xs font-medium text-gray-700 mb-1">Scheduled Class</label>
-        <select id="class_id" name="class_id"
-                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-green-600">
-          <option value="">All Classes</option>
-          {% for cls in class_options %}
-            <option value="{{ cls.id }}"
-                    {% if filters.class_id == cls.id|string %}selected{% endif %}>
-              {{ cls.title }} (Room {{ cls.room_number }} — {{ cls.starts_at.strftime('%b %d') }})
-            </option>
-          {% endfor %}
-        </select>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <button type="submit"
-                style="background-color: #15803d; color: #ffffff;"
-                class="px-4 py-2 text-sm font-semibold rounded-xl hover:opacity-90 cursor-pointer">
-          Filter
+        <!-- Apply Filter -->
+        <button
+            type="submit"
+            class="px-4 py-2 cursor-pointer rounded-full border border-gray-300 bg-gray-50 hover:bg-gray-100 text-sm transition-colors"
+        >
+            Apply Filter
         </button>
-        <a href="{{ url_for('bookings.list_bookings') }}"
-           class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200">
-          Reset
+
+        <!-- Reset -->
+        <a
+            href="{{ url_for('bookings.list_bookings') }}"
+            class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors"
+        >
+            Reset
         </a>
-      </div>
+
+        <!-- Pending Past 30 Days -->
+        <a
+            href="{{ url_for('bookings.list_bookings', filter='pending_30d') }}"
+            class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors"
+        >
+            Pending (Past 30 Days)
+        </a>
     </form>
-  </section>
 
-  <!-- Booking Metrics -->
-  <section class="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Booking summary metrics">
-    <article class="p-4 bg-white border border-gray-200 rounded-2xl">
-      <span class="block text-xs font-medium text-gray-500">Showing Bookings</span>
-      <strong class="block text-2xl font-bold text-gray-900 mt-1">{{ counts.total }}</strong>
-    </article>
-    <article class="p-4 bg-white border border-gray-200 rounded-2xl">
-      <span class="block text-xs font-medium text-gray-500">Pending</span>
-      <strong class="block text-2xl font-bold text-amber-600 mt-1">{{ counts.pending }}</strong>
-    </article>
-    <article class="p-4 bg-white border border-gray-200 rounded-2xl">
-      <span class="block text-xs font-medium text-gray-500">Confirmed</span>
-      <strong class="block text-2xl font-bold text-blue-600 mt-1">{{ counts.confirmed }}</strong>
-    </article>
-    <article class="p-4 bg-white border border-gray-200 rounded-2xl">
-      <span class="block text-xs font-medium text-gray-500">Attended / Canceled</span>
-      <strong class="block text-2xl font-bold text-gray-900 mt-1">{{ counts.attended }} / {{ counts.canceled }}</strong>
-    </article>
-  </section>
-
-  {% if filters.filter == 'pending_30d' %}
-    <div class="flex items-center justify-between px-4 py-3 text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl" role="status">
-      <span>Showing <strong>Pending</strong> bookings created in the past 30 days.</span>
-      <a href="{{ url_for('bookings.list_bookings') }}"
-         class="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
-        Show All
-      </a>
+    <!-- Number of Results & Add Button -->
+    <div class="flex items-center gap-4">
+        <span class="text-sm text-gray-500">{{ bookings|length }} results</span>
+        <button
+            onclick="document.getElementById('createBookingModal').showModal()"
+            class="px-4 py-2 mr-1 cursor-pointer rounded-2xl border border-gray-300 bg-gray-50 hover:bg-gray-100 text-sm transition-colors"
+        >
+            + Add New Booking
+        </button>
     </div>
-  {% endif %}
-
-  <!-- Bookings Table -->
-  <section class="p-6 bg-white border border-gray-200 rounded-2xl space-y-4" aria-labelledby="bookings-table-heading">
-    <h2 id="bookings-table-heading" class="text-lg font-semibold text-gray-900">Enrollment Roster</h2>
-
-    {% if bookings %}
-      <div tabindex="0" role="region" aria-labelledby="bookings-table-heading" class="overflow-x-auto border border-gray-200 rounded-xl">
-        <table class="min-w-full divide-y divide-gray-200 text-sm" style="width: 100%;">
-          <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-            <tr>
-              <th class="px-4 py-3">ID</th>
-              <th class="px-4 py-3">Member</th>
-              <th class="px-4 py-3">Class &amp; Trainer</th>
-              <th class="px-4 py-3">Schedule &amp; Room</th>
-              <th class="px-4 py-3">Capacity</th>
-              <th class="px-4 py-3">Status</th>
-              <th class="px-4 py-3">Updated At</th>
-              <th class="px-4 py-3 text-center" style="text-align: center;">Actions</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-gray-200 bg-white">
-            {% for b in bookings %}
-              <tr class="{% if b.status == 'Canceled' %}opacity-60 bg-gray-50/50{% endif %}">
-                <td class="px-4 py-3 font-medium">
-                  <a href="{{ url_for('bookings.view_booking', booking_id=b.id) }}" class="text-green-700 hover:underline">
-                    #{{ b.id }}
-                  </a>
-                </td>
-                <td class="px-4 py-3">
-                  <div class="font-medium text-gray-900">{{ b.fullname }}</div>
-                  <div class="text-xs text-gray-500">{{ b.email }}</div>
-                </td>
-                <td class="px-4 py-3">
-                  <div class="font-medium text-gray-900">{{ b.class_title }}</div>
-                  <div class="text-xs text-gray-500">Trainer {{ b.trainer_name }} &bull; PHP {{ "%.2f"|format(b.fee) }}</div>
-                </td>
-                <td class="px-4 py-3">
-                  <div class="text-gray-900">{{ b.starts_at.strftime('%b %d, %I:%M %p') }} &ndash; {{ b.ends_at.strftime('%I:%M %p') }}</div>
-                  <div class="text-xs text-gray-500">Room {{ b.room_number }}</div>
-                </td>
-                <td class="px-4 py-3">
-                  {% if b.class_enrolled_count >= b.capacity %}
-                    <span class="px-2.5 py-0.5 text-xs font-medium bg-red-100 text-red-800 rounded-full">
-                      {{ b.class_enrolled_count }} / {{ b.capacity }} seats
-                    </span>
-                  {% else %}
-                    <span class="px-2.5 py-0.5 text-xs font-medium bg-blue-100 text-blue-800 rounded-full">
-                      {{ b.class_enrolled_count }} / {{ b.capacity }} seats
-                    </span>
-                  {% endif %}
-                </td>
-                <td class="px-4 py-3">
-                  {% if b.status == 'Pending' %}
-                    <span class="px-2.5 py-0.5 text-xs font-medium bg-amber-100 text-amber-800 rounded-full">Pending</span>
-                  {% elif b.status == 'Confirmed' %}
-                    <span class="px-2.5 py-0.5 text-xs font-medium bg-blue-100 text-blue-800 rounded-full">Confirmed</span>
-                  {% elif b.status == 'Attended' %}
-                    <span class="px-2.5 py-0.5 text-xs font-medium bg-green-100 text-green-800 rounded-full">Attended</span>
-                  {% else %}
-                    <span class="px-2.5 py-0.5 text-xs font-medium bg-red-100 text-red-800 rounded-full">Canceled</span>
-                  {% endif %}
-                </td>
-                <td class="px-4 py-3 text-xs text-gray-500">
-                  {{ b.updated_at.strftime('%b %d, %I:%M %p') }}
-                </td>
-                <td class="px-4 py-3 text-center" style="text-align: center;">
-                  <div class="inline-flex items-center justify-center gap-1.5">
-                    <a href="{{ url_for('bookings.view_booking', booking_id=b.id) }}"
-                       class="px-2.5 py-1 text-xs font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200">
-                      View
-                    </a>
-                    {% if b.status in ['Pending', 'Confirmed'] %}
-                      <form action="{{ url_for('bookings.mark_attended', booking_id=b.id) }}" method="POST">
-                        <button type="submit"
-                                style="background-color: #15803d; color: #ffffff;"
-                                class="px-2.5 py-1 text-xs font-semibold rounded-lg hover:opacity-90 cursor-pointer">
-                          Attend
-                        </button>
-                      </form>
-                    {% endif %}
-                    <!-- Record Payment Button -->
-                    {% set remaining = b.fee - b.total_paid %}
-                    {% set suggested_amount = '%.2f'|format(remaining if remaining > 0 else b.fee) %}
-                    <button type="button"
-                            data-booking-id="{{ b.id }}"
-                            data-member-id="{{ b.member_id }}"
-                            data-member-name="{{ b.fullname }}"
-                            data-item-name="{{ b.class_title }}"
-                            data-total-fee="{{ b.fee }}"
-                            data-total-paid="{{ b.total_paid }}"
-                            data-remaining="{{ remaining if remaining > 0 else 0 }}"
-                            data-amount="{{ suggested_amount }}"
-                            onclick="openPaymentModal(this)"
-                            title="Record Payment"
-                            class="px-2.5 py-1 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg inline-flex items-center gap-1 cursor-pointer transition-colors">
-                      <svg class="text-emerald-700" xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/></svg>
-                      <span>Pay</span>
-                    </button>
-                    <a href="{{ url_for('bookings.edit_booking', booking_id=b.id) }}"
-                       class="px-2.5 py-1 text-xs font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200">
-                      Edit
-                    </a>
-                    {% if b.status != 'Canceled' %}
-                      <form action="{{ url_for('bookings.cancel_booking', booking_id=b.id) }}"
-                            method="POST"
-                            onsubmit="return confirm('Soft-delete booking #{{ b.id }} for {{ b.fullname | tojson }} (set status to Canceled)?');">
-                        <button type="submit"
-                                style="background-color: #dc2626; color: #ffffff;"
-                                class="px-2.5 py-1 text-xs font-semibold rounded-lg hover:opacity-90 cursor-pointer">
-                          Cancel
-                        </button>
-                      </form>
-                    {% endif %}
-                  </div>
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    {% else %}
-      <p class="text-sm text-gray-500 py-4">No bookings match your current filters.</p>
-    {% endif %}
-  </section>
 </div>
 
-{% include '/modals/create-payment.html' %}
+<!-- Create Booking Modal -->
+<dialog id="createBookingModal" class="rounded-2xl border border-gray-300 p-6 backdrop:bg-black/30 w-full max-w-md m-auto">
+    <div class="flex items-center justify-between pb-4 border-b border-gray-200">
+        <h3 class="text-base font-semibold text-gray-900">New Class Booking</h3>
+        <button type="button" onclick="document.getElementById('createBookingModal').close()" class="text-gray-400 hover:text-gray-700 cursor-pointer">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('bookings.create_booking') }}" class="space-y-4 pt-4">
+        <div>
+            <label for="create_member_id" class="block text-sm text-gray-600 mb-1">Active Member</label>
+            <select id="create_member_id" name="member_id" required class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white">
+                <option value="">Select an active member...</option>
+                {% for m in members %}
+                <option value="{{ m.id }}">{{ m.fullname }} ({{ m.email }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="create_class_id" class="block text-sm text-gray-600 mb-1">Scheduled Class</label>
+            <select id="create_class_id" name="class_id" required class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white">
+                <option value="">Select a scheduled class...</option>
+                {% for cls in classes %}
+                {% set is_full = cls.enrolled_count >= cls.capacity %}
+                <option value="{{ cls.id }}" {% if not cls.is_active or is_full %}disabled{% endif %}>
+                    {{ cls.title }} (Room {{ cls.room_number }} | {{ cls.enrolled_count }}/{{ cls.capacity }} seats)
+                    {% if not cls.is_active %}[INACTIVE]{% elif is_full %}[FULL]{% endif %}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="create_status" class="block text-sm text-gray-600 mb-1">Initial Status</label>
+            <select id="create_status" name="status" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white">
+                <option value="Pending">Pending</option>
+                <option value="Confirmed">Confirmed</option>
+            </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="document.getElementById('createBookingModal').close()" class="px-4 py-2 rounded-full border border-gray-300 text-sm hover:bg-gray-50 cursor-pointer">
+                Cancel
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-full border border-gray-300 bg-gray-50 hover:bg-gray-100 text-sm font-medium cursor-pointer">
+                Create Booking
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Update Booking Modal -->
+<dialog id="updateBookingModal" class="rounded-2xl border border-gray-300 p-6 backdrop:bg-black/30 w-full max-w-md m-auto">
+    <div class="flex items-center justify-between pb-4 border-b border-gray-200">
+        <h3 class="text-base font-semibold text-gray-900">Update Class Booking</h3>
+        <button type="button" onclick="document.getElementById('updateBookingModal').close()" class="text-gray-400 hover:text-gray-700 cursor-pointer">&times;</button>
+    </div>
+    <form id="updateBookingForm" method="POST" action="" class="space-y-4 pt-4">
+        <div class="text-sm text-gray-600">
+            Member: <strong id="updateBookingMember" class="text-gray-900"></strong>
+        </div>
+        <div>
+            <label for="update_class_id" class="block text-sm text-gray-600 mb-1">Scheduled Class</label>
+            <select id="update_class_id" name="class_id" required class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white">
+                {% for cls in classes %}
+                <option value="{{ cls.id }}">
+                    {{ cls.title }} (Room {{ cls.room_number }} | {{ cls.starts_at.strftime('%b %d, %I:%M %p') }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="update_status" class="block text-sm text-gray-600 mb-1">Status</label>
+            <select id="update_status" name="status" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white">
+                <option value="Pending">Pending</option>
+                <option value="Confirmed">Confirmed</option>
+                <option value="Attended">Attended</option>
+                <option value="Canceled">Canceled (Soft-Delete)</option>
+            </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="document.getElementById('updateBookingModal').close()" class="px-4 py-2 rounded-full border border-gray-300 text-sm hover:bg-gray-50 cursor-pointer">
+                Cancel
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-full border border-gray-300 bg-gray-50 hover:bg-gray-100 text-sm font-medium cursor-pointer">
+                Save Changes
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Bookings Table -->
+<div class="overflow-x-auto border border-gray-300 rounded-2xl pt-2">
+    <table class="w-full border-collapse text-left">
+        <thead>
+            <tr class="text-gray-400">
+                <th class="font-normal pb-2 pl-4">Member</th>
+                <th class="font-normal pb-2">Class</th>
+                <th class="font-normal pb-2">Room</th>
+                <th class="font-normal pb-2">Schedule</th>
+                <th class="font-normal pb-2">Seats</th>
+                <th class="font-normal pb-2">Status</th>
+                <th class="font-normal pb-2 pr-4 w-24"></th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-300 border-t border-gray-300">
+            {% for b in bookings %}
+            <tr class="group relative hover:bg-gray-50 transition-colors">
+                <td class="py-4 pl-4 text-sm font-medium text-gray-900">{{ b.fullname }}</td>
+                <td class="text-sm text-gray-600">{{ b.class_title }}</td>
+                <td class="text-sm text-gray-600">{{ b.room_number }}</td>
+                <td class="text-sm text-gray-600">{{ b.starts_at.strftime('%b %d, %I:%M %p') }}</td>
+                <td class="text-sm text-gray-600">{{ b.class_enrolled_count }} / {{ b.capacity }}</td>
+                <td class="text-sm">
+                    {% if b.status == 'Confirmed' or b.status == 'Attended' %}
+                        <span class="inline-flex items-center gap-1.5 text-accent">
+                            <span class="inline-block w-2 h-2 rounded-full bg-accent"></span>
+                            {{ b.status }}
+                        </span>
+                    {% elif b.status == 'Pending' %}
+                        <span class="inline-flex items-center gap-1.5 text-amber-600">
+                            <span class="inline-block w-2 h-2 rounded-full bg-amber-500"></span>
+                            Pending
+                        </span>
+                    {% else %}
+                        <span class="inline-flex items-center gap-1.5 text-red-500">
+                            <span class="inline-block w-2 h-2 rounded-full bg-red-500"></span>
+                            Canceled
+                        </span>
+                    {% endif %}
+                </td>
+                <td class="py-4 pr-4 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center space-x-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
+                        <!-- Mark Attended Button -->
+                        {% if b.status in ['Pending', 'Confirmed'] %}
+                        <form action="{{ url_for('bookings.mark_attended', booking_id=b.id) }}" method="POST" class="inline">
+                            <button type="submit" class="cursor-pointer text-gray-500 hover:text-gray-900 transition-colors" title="Mark Attended">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                            </button>
+                        </form>
+                        {% endif %}
+
+                        <!-- Edit Booking Button -->
+                        <button
+                            data-id="{{ b.id }}"
+                            data-fullname="{{ b.fullname }}"
+                            data-class-id="{{ b.class_id }}"
+                            data-status="{{ b.status }}"
+                            data-action="{{ url_for('bookings.edit_booking', booking_id=b.id) }}"
+                            onclick="openUpdateBookingModal(this)"
+                            class="cursor-pointer"
+                            title="Edit Booking"
+                        >
+                            <svg class="text-gray-500 hover:text-gray-900 transition-colors" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
+                        </button>
+
+                        <!-- Cancel / Soft Delete Button -->
+                        {% if b.status != 'Canceled' %}
+                        <form action="{{ url_for('bookings.cancel_booking', booking_id=b.id) }}" method="POST" class="inline" onsubmit="return confirm('Cancel booking #{{ b.id }}?');">
+                            <button type="submit" class="cursor-pointer" title="Cancel Booking">
+                                <svg class="text-gray-500 hover:text-red-600 transition-colors" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7" class="py-8 text-center text-sm text-gray-400">No bookings found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-  function openPaymentModal(button) {
-    const d = button.dataset;
+    function openUpdateBookingModal(button) {
+        document.getElementById('updateBookingForm').action = button.dataset.action;
+        document.getElementById('updateBookingMember').textContent = button.dataset.fullname;
+        document.getElementById('update_class_id').value = button.dataset.classId;
+        document.getElementById('update_status').value = button.dataset.status;
 
-    document.getElementById('paymentMemberId').value = d.memberId;
-    document.getElementById('paymentSubscriptionId').value = d.subscriptionId || '';
-    document.getElementById('paymentBookingId').value = d.bookingId || '';
-    document.getElementById('paymentRedirectUrl').value = window.location.pathname + window.location.search;
-
-    document.getElementById('paymentMemberName').textContent = d.memberName;
-    document.getElementById('paymentItemTitle').textContent = d.itemName;
-    document.getElementById('paymentTotalFeeText').textContent = `PHP ${Number(d.totalFee).toFixed(2)}`;
-    document.getElementById('paymentAlreadyPaidText').textContent = `PHP ${Number(d.totalPaid).toFixed(2)}`;
-    document.getElementById('paymentRemainingBalanceText').textContent = `PHP ${Number(d.remaining).toFixed(2)}`;
-
-    document.getElementById('paymentAmount').value = d.amount;
-    document.getElementById('paymentReferenceNo').value = '';
-    document.getElementById('paymentMethod').value = 'cash';
-
-    document.getElementById('createPaymentModal').showModal();
-  }
+        document.getElementById('updateBookingModal').showModal();
+    }
 </script>
 {% endblock %}

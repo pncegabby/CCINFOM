@@ -1,221 +1,181 @@
-{% extends "base.html" %}
+{% extends 'base.html' %}
+
+{% block head %}
+{% endblock %}
 
 {% block body %}
-<div class="space-y-6">
-  <!-- Page Header -->
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900">Gym Check-In Terminal</h1>
-      <p class="text-sm text-gray-500 mt-1">
-        Log member entries and exits. Open session lock prevents duplicate check-ins while check-out is NULL.
-      </p>
+<!-- Header -->
+<div class="pb-4 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex flex-wrap items-center gap-3">
+        <!-- Search Filter -->
+        <label class="flex items-center gap-2 border border-gray-300 rounded-full px-4 py-2 hover:bg-gray-50 transition-colors">
+            <span class="text-sm text-gray-400">Search</span>
+            <input
+                type="search"
+                id="terminal-member-filter"
+                placeholder="Name or email..."
+                class="text-sm text-gray-700 bg-transparent focus:outline-none focus:ring-0"
+            >
+        </label>
+
+        <!-- Attendance Logs -->
+        <a
+            href="{{ url_for('attendance.history') }}"
+            class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors"
+        >
+            Attendance Logs
+        </a>
+
+        <!-- 30-Day Daily Avg -->
+        <a
+            href="{{ url_for('attendance.history', view='avg_30d') }}"
+            class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors"
+        >
+            30-Day Daily Avg ({{ "%.2f"|format(stats.avg_daily_30d) }}/day)
+        </a>
     </div>
-    <div class="flex flex-wrap gap-2">
-      <a href="{{ url_for('attendance.history', view='avg_30d') }}"
-         class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50">
-        30-Day Daily Avg View
-      </a>
-      <a href="{{ url_for('attendance.history') }}"
-         class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50">
-        Full Attendance Log
-      </a>
-    </div>
-  </div>
 
-  <!-- KPI Summary Strip -->
-  <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Today's attendance summary">
-    <article class="p-5 bg-white border border-gray-200 rounded-2xl">
-      <span class="block text-xs font-medium text-gray-500 uppercase tracking-wider">Currently Inside (Open)</span>
-      <strong class="block text-2xl font-bold text-gray-900 mt-1">{{ stats.open_count }}</strong>
-    </article>
-    <article class="p-5 bg-white border border-gray-200 rounded-2xl">
-      <span class="block text-xs font-medium text-gray-500 uppercase tracking-wider">Total Check-Ins Today</span>
-      <strong class="block text-2xl font-bold text-gray-900 mt-1">{{ stats.total_today }}</strong>
-    </article>
-    <article class="p-5 bg-white border border-gray-200 rounded-2xl">
-      <span class="block text-xs font-medium text-gray-500 uppercase tracking-wider">Completed Today</span>
-      <strong class="block text-2xl font-bold text-gray-900 mt-1">{{ stats.completed_today }}</strong>
-    </article>
-    <article class="p-5 bg-white border border-gray-200 rounded-2xl">
-      <span class="block text-xs font-medium text-gray-500 uppercase tracking-wider">30-Day Avg Members / Day</span>
-      <strong class="block text-2xl font-bold text-gray-900 mt-1">{{ "%.2f"|format(stats.avg_daily_30d) }}</strong>
-    </article>
-  </section>
-
-  <!-- Main Two-Column Grid -->
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-    <!-- Check-In Form Card -->
-    <section class="lg:col-span-5 p-6 bg-white border border-gray-200 rounded-2xl space-y-5" aria-labelledby="checkin-heading">
-      <h2 id="checkin-heading" class="text-lg font-semibold text-gray-900">Member Check-In</h2>
-
-      <form action="{{ url_for('attendance.check_in') }}" method="POST" class="space-y-4">
-        <div>
-          <label for="member_id" class="block text-sm font-medium text-gray-700 mb-1">
-            Active Member <span class="text-red-500">*</span>
-          </label>
-          <select id="member_id" name="member_id" required
-                  class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-green-600">
-            <option value="">— Select a member —</option>
-            {% for m in members %}
-              <option value="{{ m.id }}" {% if m.open_attendance_id %}disabled{% endif %}>
-                {{ m.fullname }} ({{ m.email }})
-                {% if m.open_attendance_id %} — [LOCKED: Checked in]{% endif %}
-              </option>
-            {% endfor %}
-          </select>
-          <p class="text-xs text-gray-500 mt-1">
-            Members with an open session (<code class="text-gray-700">check_out_time IS NULL</code>) are locked until checked out.
-          </p>
-        </div>
-
-        <div>
-          <label for="check_in_time" class="block text-sm font-medium text-gray-700 mb-1">
-            Check-In Time (optional)
-          </label>
-          <input type="datetime-local" id="check_in_time" name="check_in_time"
-                 class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-600">
-          <p class="text-xs text-gray-500 mt-1">Leave blank to record current date and time automatically.</p>
-        </div>
-
-        <button type="submit"
-        style="background-color: #15803d; color: #ffffff;"
-        class="w-full py-2.5 px-4 text-sm font-semibold rounded-xl hover:opacity-90 cursor-pointer">
-          Check In Member
+    <!-- Number of Results & Manual Check-In Modal Trigger -->
+    <div class="flex items-center gap-4">
+        <span class="text-sm text-gray-500">{{ stats.open_count }} inside &bull; {{ members|length }} active members</span>
+        <button
+            onclick="document.getElementById('checkInModal').showModal()"
+            class="px-4 py-2 mr-1 cursor-pointer rounded-2xl border border-gray-300 bg-gray-50 hover:bg-gray-100 text-sm transition-colors"
+        >
+            + Check In Member
         </button>
-      </form>
+    </div>
+</div>
 
-      <hr class="border-gray-200">
+<!-- Check-In Modal -->
+<dialog id="checkInModal" class="rounded-2xl border border-gray-300 p-6 backdrop:bg-black/30 w-full max-w-md m-auto">
+    <div class="flex items-center justify-between pb-4 border-b border-gray-200">
+        <h3 class="text-base font-semibold text-gray-900">Member Check-In</h3>
+        <button type="button" onclick="document.getElementById('checkInModal').close()" class="text-gray-400 hover:text-gray-700 cursor-pointer">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('attendance.check_in') }}" class="space-y-4 pt-4">
+        <div>
+            <label for="modal_member_id" class="block text-sm text-gray-600 mb-1">Active Member</label>
+            <select id="modal_member_id" name="member_id" required class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white">
+                <option value="">Select a member...</option>
+                {% for m in members %}
+                <option value="{{ m.id }}" {% if m.open_attendance_id %}disabled{% endif %}>
+                    {{ m.fullname }} ({{ m.email }}){% if m.open_attendance_id %} - Checked In{% endif %}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="modal_check_in_time" class="block text-sm text-gray-600 mb-1">Check-In Time (Optional)</label>
+            <input type="datetime-local" id="modal_check_in_time" name="check_in_time" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm">
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="document.getElementById('checkInModal').close()" class="px-4 py-2 rounded-full border border-gray-300 text-sm hover:bg-gray-50 cursor-pointer">
+                Cancel
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-full border border-gray-300 bg-gray-50 hover:bg-gray-100 text-sm font-medium cursor-pointer">
+                Check In
+            </button>
+        </div>
+    </form>
+</dialog>
 
-      <!-- Quick Check-In Directory -->
-      <div class="space-y-3">
-        <h3 class="text-sm font-semibold text-gray-900">Quick Check-In Directory</h3>
-        <input type="search" id="terminal-member-filter"
-               placeholder="Filter active members by name or email..."
-               class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-600">
-
-        <ul id="terminal-member-list" class="divide-y divide-gray-100 max-h-80 overflow-y-auto border border-gray-100 rounded-xl">
-          {% for m in members %}
-            <li class="member-quick-item flex items-center justify-between p-3 hover:bg-gray-50"
+<!-- Members Check-In / Check-Out Table -->
+<div class="overflow-x-auto border border-gray-300 rounded-2xl pt-2">
+    <table class="w-full border-collapse text-left">
+        <thead>
+            <tr class="text-gray-400">
+                <th class="font-normal pb-2 pl-4">Full Name</th>
+                <th class="font-normal pb-2">Email</th>
+                <th class="font-normal pb-2">Subscription</th>
+                <th class="font-normal pb-2">Floor Status</th>
+                <th class="font-normal pb-2">Checked In At</th>
+                <th class="font-normal pb-2 pr-4 w-24"></th>
+            </tr>
+        </thead>
+        <tbody id="terminal-member-list" class="divide-y divide-gray-300 border-t border-gray-300">
+            {% for m in members %}
+            <tr class="member-quick-item group relative hover:bg-gray-50 transition-colors"
                 data-search="{{ (m.fullname ~ ' ' ~ m.email)|lower }}">
-              <div class="min-w-0 pr-3">
-                <p class="text-sm font-medium text-gray-900 truncate">{{ m.fullname }}</p>
-                <p class="text-xs text-gray-500 truncate">{{ m.email }}</p>
-                {% if m.open_attendance_id %}
-                  <span class="inline-block mt-1 px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-800 rounded-full">
-                    Session Open (Locked)
-                  </span>
-                {% endif %}
-              </div>
-              <div class="shrink-0">
-                {% if m.open_attendance_id %}
-                  <form action="{{ url_for('attendance.check_out', attendance_id=m.open_attendance_id) }}" method="POST">
-                    <input type="hidden" name="next" value="terminal">
-                    <button type="submit"
-                            style="background-color: #dc2626; color: #ffffff;"
-                            class="w-full py-2.5 px-4 text-sm font-semibold rounded-xl hover:opacity-90 cursor-pointer">
-                      Check Out
-                    </button>
-                  </form>
-                {% else %}
-                  <form action="{{ url_for('attendance.check_in') }}" method="POST">
-                    <input type="hidden" name="member_id" value="{{ m.id }}">
-                    <button type="submit"
-                            style="background-color: #15803d; color: #ffffff;"
-                            class="w-full py-2.5 px-4 text-sm font-semibold rounded-xl hover:opacity-90 cursor-pointer">
-                      Check In Member
-                    </button>
-                  </form>
-                {% endif %}
-              </div>
-            </li>
-          {% else %}
-            <li class="p-4 text-sm text-gray-500 text-center">No active members found.</li>
-          {% endfor %}
-        </ul>
-      </div>
-    </section>
-
-    <!-- Active Open Sessions Panel -->
-    <section class="lg:col-span-7 p-6 bg-white border border-gray-200 rounded-2xl space-y-4" aria-labelledby="open-sessions-heading">
-      <div class="flex items-center justify-between">
-        <h2 id="open-sessions-heading" class="text-lg font-semibold text-gray-900">
-          Active Open Sessions ({{ open_sessions|length }})
-        </h2>
-      </div>
-
-      {% if open_sessions %}
-        <div class="overflow-x-auto border border-gray-200 rounded-xl">
-          <table class="min-w-full divide-y divide-gray-200 text-sm" style="width: 100%;">
-            <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-              <tr>
-                <th class="px-4 py-3">ID</th>
-                <th class="px-4 py-3">Member</th>
-                <th class="px-4 py-3">Checked In</th>
-                <th class="px-4 py-3">Elapsed</th>
-                <th class="px-4 py-3 text-center" style="text-align: center;">Actions</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100 bg-white">
-              {% for s in open_sessions %}
-                <tr class="hover:bg-gray-50">
-                  <td class="px-4 py-3 font-medium text-green-700">
-                    <a href="{{ url_for('attendance.view_record', attendance_id=s.id) }}" class="hover:underline">#{{ s.id }}</a>
-                  </td>
-                  <td class="px-4 py-3">
-                    <div class="font-medium text-gray-900">{{ s.fullname }}</div>
-                    <div class="text-xs text-gray-500">{{ s.email }}</div>
-                  </td>
-                  <td class="px-4 py-3 text-gray-600">{{ s.check_in_time.strftime('%b %d, %I:%M %p') }}</td>
-                  <td class="px-4 py-3">
-                    <span class="px-2.5 py-0.5 text-xs font-medium bg-amber-100 text-amber-800 rounded-full">
-                      {{ s.elapsed_minutes }} min
-                    </span>
-                  </td>
-                  <td class="px-4 py-3 text-center" style="text-align: center;">
-                  <div class="inline-flex items-center justify-center gap-2">
-                    <form action="{{ url_for('attendance.check_out', attendance_id=s.id) }}" method="POST">
-                      <input type="hidden" name="next" value="terminal">
-                      <button type="submit"
-                              style="background-color: #dc2626; color: #ffffff;"
-                              class="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 cursor-pointer">
-                        Check Out
-                      </button>
-                    </form>
-                    <form action="{{ url_for('attendance.delete_record', attendance_id=s.id) }}"
-                          method="POST"
-                          onsubmit="return confirm('Delete mistaken attendance record #{{ s.id }} for {{ s.fullname }}?');">
-                      <button type="submit"
-                              class="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 cursor-pointer">
-                        Delete
-                      </button>
-                    </form>
-                  </div>
+                <td class="py-4 pl-4 text-sm font-medium text-gray-900">{{ m.fullname }}</td>
+                <td class="text-sm text-gray-600">{{ m.email }}</td>
+                <td class="text-sm">
+                    {% if m.has_active_subscription %}
+                        <span class="inline-flex items-center gap-1.5 text-accent">
+                            <span class="inline-block w-2 h-2 rounded-full bg-accent"></span>
+                            Active
+                        </span>
+                    {% else %}
+                        <span class="inline-flex items-center gap-1.5 text-gray-500">
+                            <span class="inline-block w-2 h-2 rounded-full bg-gray-400"></span>
+                            No Active Sub
+                        </span>
+                    {% endif %}
                 </td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      {% else %}
-        <div class="p-8 text-center border border-dashed border-gray-200 rounded-xl">
-          <p class="text-sm text-gray-500">No members are currently checked in.</p>
-        </div>
-      {% endif %}
-    </section>
-  </div>
+                <td class="text-sm">
+                    {% if m.open_attendance_id %}
+                        <span class="inline-flex items-center gap-1.5 text-amber-600">
+                            <span class="inline-block w-2 h-2 rounded-full bg-amber-500"></span>
+                            Inside (Open)
+                        </span>
+                    {% else %}
+                        <span class="inline-flex items-center gap-1.5 text-gray-500">
+                            <span class="inline-block w-2 h-2 rounded-full bg-gray-300"></span>
+                            Checked Out
+                        </span>
+                    {% endif %}
+                </td>
+                <td class="text-sm text-gray-600">
+                    {% if m.open_check_in_time %}
+                        {{ m.open_check_in_time.strftime('%b %d, %I:%M %p') }}
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+                <td class="py-4 pr-4 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center space-x-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
+                        {% if m.open_attendance_id %}
+                            <!-- Check Out Button -->
+                            <form action="{{ url_for('attendance.check_out', attendance_id=m.open_attendance_id) }}" method="POST" class="inline">
+                                <input type="hidden" name="next" value="terminal">
+                                <button type="submit" class="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:text-red-800 transition-colors" title="Check Out Member">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                                    Check Out
+                                </button>
+                            </form>
+                        {% else %}
+                            <!-- Check In Button -->
+                            <form action="{{ url_for('attendance.check_in') }}" method="POST" class="inline">
+                                <input type="hidden" name="member_id" value="{{ m.id }}">
+                                <button type="submit" class="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-gray-600 hover:text-gray-900 transition-colors" title="Check In Member">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                                    Check In
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" class="py-8 text-center text-sm text-gray-400">No active members found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-  const filterInput = document.getElementById('terminal-member-filter');
-  if (filterInput) {
-    filterInput.addEventListener('input', function () {
-      const term = this.value.toLowerCase().trim();
-      document.querySelectorAll('#terminal-member-list .member-quick-item').forEach((item) => {
-        item.style.display = item.dataset.search.includes(term) ? '' : 'none';
-      });
-    });
-  }
+    const filterInput = document.getElementById('terminal-member-filter');
+    if (filterInput) {
+        filterInput.addEventListener('input', function () {
+            const term = this.value.toLowerCase().trim();
+            document.querySelectorAll('#terminal-member-list .member-quick-item').forEach((item) => {
+                item.style.display = item.dataset.search.includes(term) ? '' : 'none';
+            });
+        });
+    }
 </script>
 {% endblock %}

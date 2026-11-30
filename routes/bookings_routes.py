@@ -161,6 +161,7 @@ def _fetch_list_context(selected_id=None):
                 {"selected_id": selected_id},
             ).mappings().first()
 
+        members, classes = _load_form_options(conn)
     counts = {
         "total": len(bookings),
         "pending": sum(1 for b in bookings if b["status"] == "Pending"),
@@ -172,6 +173,8 @@ def _fetch_list_context(selected_id=None):
     return {
         "bookings": bookings,
         "class_options": class_options,
+        "members": members,
+        "classes": classes,
         "selected_booking": selected_booking,
         "counts": counts,
         "filters": {
