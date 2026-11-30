@@ -23,10 +23,18 @@ def attendance_report():
     today = date.today()
 
     try:
-        month = int(request.args.get('month', today.month))
-        year = int(request.args.get('year', today.year))
+        period = request.args.get('period')
+
+        if period:
+            year_text, month_text = period.split('-')
+            year = int(year_text)
+            month = int(month_text)
+        else:
+            month = int(request.args.get('month', today.month))
+            year = int(request.args.get('year', today.year))
+
     except (TypeError, ValueError):
-        abort(400, description='Month and year must be numbers.')
+        abort(400, description='Month and year must be valid.')
 
     if month not in range(1, 13) or not (1900 <= year <= 2100):
         abort(400, description='Please choose a valid month and year.')
@@ -124,10 +132,11 @@ def attendance_report():
     total_check_ins = sum(
         int(row['check_in_count']) for row in hourly_results
     )
-
+    
     return render_template(
         'reports/att_rep.html',
         months=list(enumerate(month_name))[1:],
+        period=f'{year:04d}-{month:02d}',
         month=month,
         year=year,
         month_title=f'{month_name[month]} {year}',

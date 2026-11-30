@@ -1,171 +1,121 @@
 
 {% extends 'base.html' %}
+
 {% block body %}
+<!-- Header Bar -->
+<div class="pb-4 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex flex-wrap items-center gap-3">
 
-<div class="mb-6">
-    <h1 class="text-xl font-semibold">Attendance Report</h1>
-    <p class="text-sm text-gray-500">
-        Average daily attendance and peak check-in hours.
-    </p>
-</div>
+        <!-- Period Selector -->
+        <form method="GET"
+              action="{{ url_for('attendance_report.attendance_report') }}"
+              class="flex items-center gap-3">
 
-<!-- MONTH AND YEAR SELECTOR -->
-<form method="GET"
-      action="{{ url_for('attendance_report.attendance_report') }}"
-      style="display:flex;align-items:end;gap:12px;
-             flex-wrap:wrap;margin-bottom:24px;">
+            <label class="flex items-center gap-2 border border-gray-300 rounded-full px-4 py-2 hover:bg-gray-50 transition-colors cursor-pointer h-10">
 
-    <div>
-        <label for="report-month"
-               style="display:block;margin-bottom:5px;">Month</label>
+                <span class="text-sm text-gray-400">Period</span>
 
-        <select id="report-month" name="month"
-                class="border rounded-xl p-2">
-            {% for num, name in months %}
-            <option value="{{ num }}"
-                {% if num == month %}selected{% endif %}>
-                {{ name }}
-            </option>
-            {% endfor %}
-        </select>
+                <input type="month"
+                       name="period"
+                       value="{{ period }}"
+                       min="1900-01"
+                       max="2100-12"
+                       required
+                       onchange="if (this.form.checkValidity()) this.form.submit()"
+                       class="text-sm text-gray-700 bg-transparent cursor-pointer focus:outline-none focus:ring-0">
+
+            </label>
+
+            <noscript>
+                <button type="submit"
+                        class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors inline-flex items-center h-10">
+                    Filter
+                </button>
+            </noscript>
+        </form>
+
+        <span class="text-sm text-gray-500">
+            Daily attendance for {{ month_title }}
+        </span>
     </div>
 
-    <div>
-        <label for="report-year"
-               style="display:block;margin-bottom:5px;">Year</label>
+    <!-- Summary Counts -->
+    <div class="flex flex-wrap items-center gap-4 text-sm text-gray-500">
+        <span>
+            <strong class="font-medium text-gray-900">
+                {{ '%.2f'|format(daily_average) }}
+            </strong>
+            average daily members
+        </span>
 
-        <input id="report-year" name="year"
-               type="number" min="1900" max="2100"
-               value="{{ year }}" required
-               class="border rounded-xl p-2"
-               style="width:110px;">
-    </div>
+        <span>&bull;</span>
 
-    <button type="submit"
-            class="bg-accent text-white rounded-xl px-4 py-2">
-        Generate Report
-    </button>
-</form>
-
-<h2 class="text-lg font-semibold mb-4">
-    {{ month_title }}
-</h2>
-
-<!-- REPORT SUMMARY -->
-<div style="display:grid;
-            grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
-            gap:12px;margin-bottom:24px;">
-
-    <div class="border rounded-xl p-4">
-        <div class="text-sm text-gray-500">
-            Average daily unique members
-        </div>
-
-        <div class="text-2xl font-semibold">
-            {{ '%.2f'|format(daily_average) }}
-        </div>
-
-        <div class="text-sm text-gray-500">
-            Per calendar day ({{ days_in_month }} days)
-        </div>
-    </div>
-
-    <div class="border rounded-xl p-4">
-        <div class="text-sm text-gray-500">
-            Total check-in records
-        </div>
-
-        <div class="text-2xl font-semibold">
-            {{ total_check_ins }}
-        </div>
-    </div>
-
-    <div class="border rounded-xl p-4">
-        <div class="text-sm text-gray-500">
-            Peak check-in hour(s)
-        </div>
-
-        {% if peak_hours %}
-            {% for peak in peak_hours %}
-            <div class="font-semibold">
-                {{ peak.label }}
-                ({{ peak.check_in_count }} check-ins)
-            </div>
-            {% endfor %}
-        {% else %}
-            <div>No check-ins recorded for this month.</div>
-        {% endif %}
+        <span>
+            <strong class="font-medium text-gray-900">
+                {{ total_check_ins }}
+            </strong>
+            total check-ins
+        </span>
     </div>
 </div>
 
-
-<!-- DAILY BREAKDOWN -->
-<section style="margin-top: 28px; margin-bottom: 32px;">
-
-    <h3 style="font-size: 18px; font-weight: 600;
-               margin-bottom: 6px;">
-        Daily Attendance Breakdown
-    </h3>
-
-    <p style="color: #64748b; font-size: 14px;
-              margin-bottom: 16px;">
-        Each member is counted once per day.
-        Days without check-ins are counted as zero.
-        Total daily unique-member counts:
-        <strong>{{ total_daily_members }}</strong>
-    </p>
-
-    <div style="max-width: 760px;
-                max-height: 430px;
-                overflow-y: auto;
-                border: 1px solid #d1d5db;
-                border-radius: 12px;">
-
-        <table style="width: 100%;
-                      border-collapse: collapse;
-                      font-size: 14px;">
-
-            <thead style="position: sticky;
-                          top: 0;
-                          background: #f3f4f6;
-                          z-index: 1;">
-                <tr>
-                    <th style="padding: 13px 16px;
-                               text-align: left;">
-                        Date
-                    </th>
-
-                    <th style="padding: 13px 16px;
-                               text-align: right;">
-                        Unique Members
-                    </th>
-                </tr>
-            </thead>
-
-            <tbody>
-                {% for day in daily_rows %}
-                
-                    {% if loop.index is even %}
-                    <tr style="border-top: 1px solid #e5e7eb; background-color: #f9fafb;">
-                    {% else %}
-                    <tr style="border-top: 1px solid #e5e7eb; background-color: #ffffff;">
-                    {% endif %}
-
-                        <td style="padding: 11px 16px;">
-                            {{ day.visit_date }}
-                        </td>
-
-                        <td style="padding: 11px 16px;
-                                text-align: right;
-                                font-weight: 500;">
-                            {{ day.unique_members }}
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-
-        </table>
+<!-- Peak Hours -->
+<div class="border border-gray-300 rounded-2xl p-4 mb-4">
+    <div class="text-sm text-gray-500">
+        Peak check-in hour(s)
     </div>
-</section>
 
+    {% for peak in peak_hours %}
+        <div class="text-sm font-medium text-gray-900">
+            {{ peak.label }}
+            ({{ peak.check_in_count }} check-in{% if peak.check_in_count != 1 %}s{% endif %})
+        </div>
+    {% else %}
+        <div class="text-sm text-gray-600">
+            No check-ins recorded for this month.
+        </div>
+    {% endfor %}
+</div>
+
+<!-- Daily Attendance Table -->
+<div class="pb-4 text-sm text-gray-500">
+    Each member is counted once per day.
+    Days without check-ins count as zero.
+    Total daily unique-member counts:
+    <strong class="font-medium text-gray-900">
+        {{ total_daily_members }}
+    </strong>
+    across {{ days_in_month }} calendar days.
+</div>
+
+<div class="overflow-x-auto border border-gray-300 rounded-2xl pt-2">
+    <table class="w-full border-collapse text-left">
+
+        <thead>
+            <tr class="text-gray-400">
+                <th class="font-normal pb-2 pl-4">Date</th>
+                <th class="font-normal pb-2 pr-4 text-right">
+                    Unique Members
+                </th>
+            </tr>
+        </thead>
+
+        <tbody class="divide-y divide-gray-300 border-t border-gray-300">
+            {% for day in daily_rows %}
+            <tr class="group relative hover:bg-gray-50 transition-colors">
+
+                <td class="py-4 pl-4 text-sm font-medium text-gray-900">
+                    {{ day.visit_date }}
+                </td>
+
+                <td class="py-4 pr-4 text-sm text-gray-600 text-right">
+                    {{ day.unique_members }}
+                </td>
+
+            </tr>
+            {% endfor %}
+        </tbody>
+
+    </table>
+</div>
 {% endblock %}
