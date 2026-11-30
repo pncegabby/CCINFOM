@@ -43,19 +43,17 @@ def create_member():
     fullname = request.form.get('fullname')
     email = request.form.get('email')
     phone_no = request.form.get('phone_no')
-    member_status = request.form.get('member_status', 'Active')
 
     try:
         with engine.begin() as connection:
             query = text("""
                 INSERT INTO members (fullname, email, phone_no, member_status)
-                VALUES (:fullname, :email, :phone_no, :member_status)
+                VALUES (:fullname, :email, :phone_no, 'Active')
             """)
             connection.execute(query, {
                 'fullname': fullname,
                 'email': email,
-                'phone_no': phone_no,
-                'member_status': member_status
+                'phone_no': phone_no
             })
     except IntegrityError:
         flash(f"A member with email '{email}' already exists. Please use a unique email.", "error")
