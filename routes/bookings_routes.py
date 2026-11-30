@@ -190,7 +190,7 @@ def _fetch_list_context(selected_id=None):
 def list_bookings():
     """List class enrollments with filters, including Pending in the past 30 days."""
     ctx = _fetch_list_context()
-    return render_template("bookings/list.html", **ctx)
+    return render_template("bookings/list.html", section="Management", page="Bookings", **ctx)
 
 
 @bookings_bp.route("/<int:booking_id>")
@@ -200,7 +200,7 @@ def view_booking(booking_id):
     if ctx["selected_booking"] is None:
         flash(f"Booking #{booking_id} not found.", "danger")
         return redirect(url_for("bookings.list_bookings"))
-    return render_template("bookings/list.html", **ctx)
+    return render_template("bookings/list.html", section="Management", page="Bookings", **ctx)
 
 
 @bookings_bp.route("/new", methods=["GET", "POST"])
@@ -214,6 +214,8 @@ def create_booking():
             booking=None,
             members=members,
             classes=classes,
+            section="Management", 
+            page="Bookings",
             form_data={"status": "Pending"},
         )
 
@@ -351,6 +353,8 @@ def edit_booking(booking_id):
             booking=booking,
             members=members,
             classes=classes,
+            section="Management", 
+            page="Bookings",
             form_data={},
         )
 
