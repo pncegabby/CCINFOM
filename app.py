@@ -1,5 +1,5 @@
 import os
-from flask import Flask, render_template
+from flask import Flask, url_for, redirect
 
 from routes.plans_routes import plans_bp
 from routes.members_routes import members_bp
@@ -26,8 +26,8 @@ app.register_blueprint(payments_bp)
 app.register_blueprint(attendance_report_bp)
 
 @app.route('/')
-def overview():
-    return render_template('overview.html')
+def home():
+    return redirect(url_for('members.list_members'))
 
 if __name__ == "__main__":
     app.run(debug=True)

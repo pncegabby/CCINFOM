@@ -13,20 +13,19 @@ order_clauses = {
 
 @plans_bp.route('/')
 def list_plans():
+    # Get the filter URL parameter, fall back on 'active'
+    filter_mode = request.args.get('filter', 'report')
+    sort_mode = request.args.get('sort', 'created_at')
+    order_clause = order_clauses.get(sort_mode, 'created_at DESC')
+    
+
+    if filter_mode == 'report':
+        query = text(f'SELECT id, name, description, fee, duration_days, status, updated_at FROM membership_plans WHERE status = "Active" AND created_at >= YEAR(NOW()) - 1 AND fee < 2000 ORDER BY {order_clause}')
+    else:
+        query = text(f'SELECT id, name, description, fee, duration_days, status, updated_at FROM membership_plans WHERE status IN ("Active", "Inactive") ORDER BY {order_clause}')
+
     with engine.connect() as connection:
-        
-        # Get the filter URL parameter, fall back on 'active'
-        filter_mode = request.args.get('filter', 'report')
-        sort_mode = request.args.get('sort', 'created_at')
-        order_clause = order_clauses.get(sort_mode, 'created_at DESC')
-        
-
-        if filter_mode == 'report':
-            query = text(f'SELECT id, name, description, fee, duration_days, status, updated_at FROM membership_plans WHERE status = "Active" AND created_at >= YEAR(NOW()) - 1 AND fee < 2000 ORDER BY {order_clause}')
-        else:
-            query = text(f'SELECT id, name, description, fee, duration_days, status, updated_at FROM membership_plans WHERE status IN ("Active", "Inactive") ORDER BY {order_clause}')
-
-        res = connection.execute(query, {'order_clause': order_clause})
+        res = connection.execute(query)
         all_plans = res.fetchall()
 
     return render_template('plans.html', plans=all_plans, filter=filter_mode, sort=sort_mode)

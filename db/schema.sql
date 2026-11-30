@@ -4,10 +4,7 @@ USE animo_fitness_db;
 
 -- 1. Drop existing tables for a clean reset
 DROP TABLE IF EXISTS payments;
-DROP TABLE IF EXISTS class_bookings;
-DROP TABLE IF EXISTS member_attendance;
-DROP TABLE IF EXISTS attendance;
-DROP TABLE IF EXISTS membership_subscriptions;
+DROP TABLE IF EXISTS bookings;
 DROP TABLE IF EXISTS member_attendance;
 DROP TABLE IF EXISTS membership_subscriptions;
 DROP TABLE IF EXISTS classes;
@@ -20,32 +17,40 @@ DROP TABLE IF EXISTS members;
 CREATE TABLE members (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     fullname VARCHAR(255) NOT NULL,
-    email varchar(254) NOT NULL UNIQUE,
+    email varchar(254) UNIQUE NOT NULL,
     phone_no varchar(20) NOT NULL,
     member_status ENUM('Active', 'Inactive') DEFAULT 'Inactive' NOT NULL,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
+CREATE INDEX idx_members_status_created_at ON members(member_status, created_at);
+
 -- Membership Plan Subscriptions
 CREATE TABLE membership_plans (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, -- Not using BINARY(16) because it is a simple DB app
     name VARCHAR(150) NOT NULL,
-    description VARCHAR(500),
-    fee DECIMAL(10, 2) NOT NULL CHECK (fee >= 0),
-    duration_days INT NOT NULL CHECK (duration_days > 0),
+    description VARCHAR(500) NULL,
+    fee DECIMAL(10, 2) NOT NULL,
+    duration_days INT NOT NULL,
     status ENUM('Active', 'Inactive', 'Archived') DEFAULT 'Active' NOT NULL,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
-) ENGINE=InnoDB; -- Explicitly stating the engine even if its the default
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+
+    CONSTRAINT chk_positive_fee
+        CHECK (fee >= 0),
+    CONSTRAINT chk_positive_days
+        CHECK (duration_days > 0)
+
+);
 
 -- Attendance Record Management
 CREATE TABLE member_attendance (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     member_id BIGINT UNSIGNED NOT NULL,
-    check_in_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    check_in_time DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
     check_out_time DATETIME NULL,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
     open_session_flag TINYINT GENERATED ALWAYS AS (
         IF(check_out_time IS NULL, 1, NULL)
     ) STORED,
@@ -54,35 +59,34 @@ CREATE TABLE member_attendance (
     CONSTRAINT uq_open_session_lock UNIQUE (member_id, open_session_flag),
     CONSTRAINT fk_attendance_member
         FOREIGN KEY (member_id) REFERENCES members(id)
-        ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB;
-CREATE INDEX idx_attendance_checkin ON attendance (check_in_time);
-CREATE INDEX idx_attendance_member ON attendance (member_id);
+        ON DELETE RESTRICT
+);
+CREATE INDEX idx_attendance_checkin ON member_attendance (check_in_time);
+CREATE INDEX idx_attendance_member ON member_attendance (member_id);
 
 -- Staff table
 CREATE TABLE staff (
-    id INT NOT NULL AUTO_INCREMENT,
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     fullname VARCHAR(100) NOT NULL,
     role VARCHAR(50) NOT NULL,
     email VARCHAR(255) NOT NULL,
     phone_no VARCHAR(20) DEFAULT NULL,
     monthly_salary DECIMAL(10,2) NOT NULL,
     is_active TINYINT(1) NOT NULL DEFAULT 1,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-        ON UPDATE CURRENT_TIMESTAMP,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-
-    PRIMARY KEY (id),
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
 
     CONSTRAINT staff_chk_1
         CHECK (monthly_salary >= 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+) DEFAULT CHARSET=utf8mb4;
 
 
 -- Scheduled classes table
 CREATE TABLE classes (
-    id INT NOT NULL AUTO_INCREMENT,
-    trainer_id INT NOT NULL,
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    trainer_id BIGINT UNSIGNED NOT NULL,
     title VARCHAR(150) NOT NULL,
     fee DECIMAL(10,2) NOT NULL,
     capacity INT NOT NULL,
@@ -90,13 +94,9 @@ CREATE TABLE classes (
     is_active TINYINT(1) NOT NULL DEFAULT 1,
     starts_at DATETIME NOT NULL,
     ends_at DATETIME NOT NULL,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    PRIMARY KEY (id),
-
-    KEY fk_classes_trainer (trainer_id),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_classes_trainer
         FOREIGN KEY (trainer_id)
@@ -106,7 +106,7 @@ CREATE TABLE classes (
     CONSTRAINT chk_classes_capacity CHECK (capacity > 0),
     CONSTRAINT chk_classes_fee CHECK (fee >= 0),
     CONSTRAINT chk_classes_time CHECK (ends_at > starts_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) DEFAULT CHARSET=utf8mb4;
 
 -- Membership Subscriptions
 CREATE TABLE membership_subscriptions (
@@ -119,34 +119,68 @@ CREATE TABLE membership_subscriptions (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL, 
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
 
-    CHECK (end_date >= start_date),
+    CONSTRAINT chk_end_start_date
+        CHECK (end_date >= start_date),
 
     CONSTRAINT fk_member
-        FOREIGN KEY (member_id) REFERENCES members(id),
+        FOREIGN KEY (member_id) REFERENCES members(id)
+        ON DELETE RESTRICT,
 
     CONSTRAINT fk_membership_plan
         FOREIGN KEY (plan_id) REFERENCES membership_plans(id)
+        ON DELETE RESTRICT
 );
 
 -- Class Bookings Record Management
 CREATE TABLE bookings (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    class_id INT NOT NULL,
+    class_id BIGINT UNSIGNED NOT NULL,
     member_id BIGINT UNSIGNED NOT NULL,
-    status ENUM('Pending', 'Confirmed', 'Attended', 'Canceled') NOT NULL DEFAULT 'Pending',
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    status ENUM('Pending', 'Confirmed', 'Attended', 'Canceled') DEFAULT 'Pending' NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
     active_booking_flag TINYINT GENERATED ALWAYS AS (
         IF(status IN ('Pending', 'Confirmed', 'Attended'), 1, NULL)
     ) STORED,
     CONSTRAINT uq_active_member_class UNIQUE (member_id, class_id, active_booking_flag),
     CONSTRAINT fk_booking_class
         FOREIGN KEY (class_id) REFERENCES classes(id)
-        ON DELETE RESTRICT ON UPDATE CASCADE,
+        ON DELETE RESTRICT,
     CONSTRAINT fk_booking_member
         FOREIGN KEY (member_id) REFERENCES members(id)
-        ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB;
+        ON DELETE RESTRICT
+);
 
 CREATE INDEX idx_bookings_class_status ON bookings (class_id, status);
 CREATE INDEX idx_bookings_member ON bookings (member_id);
+
+CREATE TABLE payments (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    member_id BIGINT UNSIGNED NOT NULL,
+    subscription_id BIGINT UNSIGNED NULL,
+    booking_id BIGINT UNSIGNED NULL,
+    reference_no VARCHAR(50) UNIQUE NOT NULL,
+    amount DECIMAL(10, 2) NOT NULL,
+    payment_method ENUM('cash', 'gcash') NOT NULL,
+    is_refunded BOOLEAN DEFAULT FALSE NOT NULL,
+    refunded_at TIMESTAMP NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+
+    CONSTRAINT chk_positive_amount
+        CHECK (amount >= 0),
+    CONSTRAINT chk_payment_source
+        CHECK ((subscription_id IS NOT NULL AND booking_id IS NULL) OR (booking_id IS NOT NULL AND subscription_id IS NULL)),
+    CONSTRAINT chk_refunded_date
+        CHECK ((is_refunded = FALSE AND refunded_at IS NULL) OR (is_refunded = TRUE AND refunded_at IS NOT NULL AND refunded_at >= created_at)),
+    
+    CONSTRAINT fk_payments_member
+        FOREIGN KEY (member_id) REFERENCES members(id)
+        ON DELETE RESTRICT,
+    CONSTRAINT fk_payments_subscription
+        FOREIGN KEY (subscription_id) REFERENCES membership_subscriptions(id)
+        ON DELETE RESTRICT,
+    CONSTRAINT fk_payments_booking
+        FOREIGN KEY (booking_id) REFERENCES bookings(id)
+        ON DELETE RESTRICT
+
+);

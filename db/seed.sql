@@ -2,6 +2,10 @@ SET FOREIGN_KEY_CHECKS = 0;
 
 TRUNCATE TABLE membership_subscriptions;
 TRUNCATE TABLE membership_plans;
+TRUNCATE TABLE members;
+TRUNCATE TABLE payments;
+
+SET FOREIGN_KEY_CHECKS = 0;
 
 INSERT INTO membership_plans (id, name, description, fee, duration_days, status, created_at) -- No need for updated_at because it updates automatically
 VALUES 
@@ -21,7 +25,6 @@ VALUES
 -- ----------------------------------------------------------------------------
 -- Members Dummy Seed Data
 -- ----------------------------------------------------------------------------
-TRUNCATE TABLE members;
 
 INSERT INTO members (id, fullname, email, phone_no, member_status, created_at, updated_at)
 VALUES
@@ -71,32 +74,40 @@ VALUES
     (12, 12, 12, 'Expired',   CURDATE() - INTERVAL 150 DAY, CURDATE() - INTERVAL 90 DAY,  NOW() - INTERVAL 150 DAY, NOW() - INTERVAL 90 DAY),
     (13, 1,  1,  'Expired',   CURDATE() - INTERVAL 40 DAY,  CURDATE() - INTERVAL 39 DAY,  NOW() - INTERVAL 40 DAY,  NOW() - INTERVAL 39 DAY);
 
-SET FOREIGN_KEY_CHECKS = 1;
 
--- ----------------------------------------------------------------------------
--- Membership Subscriptions Dummy Seed Data
--- ----------------------------------------------------------------------------
-INSERT INTO membership_subscriptions (id, member_id, plan_id, status, start_date, end_date, created_at, updated_at)
+TRUNCATE TABLE payments;
+INSERT INTO payments (id, member_id, subscription_id, booking_id, reference_no, amount, payment_method, is_refunded, refunded_at, created_at)
 VALUES
-    -- Active subscriptions created within the past 30 days
-    (1,  1,  3,  'Active',    CURDATE() - INTERVAL 2 DAY,   CURDATE() + INTERVAL 28 DAY,  NOW() - INTERVAL 2 DAY,   NOW() - INTERVAL 2 DAY),
-    (2,  2,  7,  'Active',    CURDATE() - INTERVAL 5 DAY,   CURDATE() + INTERVAL 85 DAY,  NOW() - INTERVAL 5 DAY,   NOW() - INTERVAL 5 DAY),
-    (3,  3,  4,  'Active',    CURDATE() - INTERVAL 12 DAY,  CURDATE() + INTERVAL 18 DAY,  NOW() - INTERVAL 12 DAY,  NOW() - INTERVAL 12 DAY),
-    (4,  4,  8,  'Active',    CURDATE() - INTERVAL 20 DAY,  CURDATE() + INTERVAL 160 DAY, NOW() - INTERVAL 20 DAY,  NOW() - INTERVAL 20 DAY),
-    (5,  5,  3,  'Active',    CURDATE() - INTERVAL 28 DAY,  CURDATE() + INTERVAL 2 DAY,   NOW() - INTERVAL 28 DAY,  NOW() - INTERVAL 28 DAY),
-
-    -- Cancelled subscriptions
-    (6,  6,  3,  'Cancelled', CURDATE() - INTERVAL 10 DAY,  CURDATE() + INTERVAL 20 DAY,  NOW() - INTERVAL 10 DAY,  NOW() - INTERVAL 1 DAY),
-    (7,  7,  2,  'Cancelled', CURDATE() - INTERVAL 18 DAY,  CURDATE() - INTERVAL 11 DAY,  NOW() - INTERVAL 18 DAY,  NOW() - INTERVAL 3 DAY),
-
-    -- Active subscriptions created older than 30 days
-    (8,  8,  7,  'Active',    CURDATE() - INTERVAL 45 DAY,  CURDATE() + INTERVAL 45 DAY,  NOW() - INTERVAL 45 DAY,  NOW() - INTERVAL 45 DAY),
-    (9,  9,  8,  'Active',    CURDATE() - INTERVAL 75 DAY,  CURDATE() + INTERVAL 105 DAY, NOW() - INTERVAL 75 DAY,  NOW() - INTERVAL 75 DAY),
-    (10, 10, 9,  'Active',    CURDATE() - INTERVAL 120 DAY, CURDATE() + INTERVAL 245 DAY, NOW() - INTERVAL 120 DAY, NOW() - INTERVAL 120 DAY),
-
-    -- Expired subscriptions (historical / past plans)
-    (11, 11, 11, 'Expired',   CURDATE() - INTERVAL 60 DAY,  CURDATE() - INTERVAL 30 DAY,  NOW() - INTERVAL 60 DAY,  NOW() - INTERVAL 30 DAY),
-    (12, 12, 12, 'Expired',   CURDATE() - INTERVAL 150 DAY, CURDATE() - INTERVAL 90 DAY,  NOW() - INTERVAL 150 DAY, NOW() - INTERVAL 90 DAY),
-    (13, 1,  1,  'Expired',   CURDATE() - INTERVAL 40 DAY,  CURDATE() - INTERVAL 39 DAY,  NOW() - INTERVAL 40 DAY,  NOW() - INTERVAL 39 DAY);
-
-SET FOREIGN_KEY_CHECKS = 1;
+    -- 1. [PASS] Standard recent subscription payment via GCash (Day 2)
+    (1,  1,  1,    NULL, 'GCASH-202611-1001', 1200.50, 'gcash', FALSE, NULL, 
+     NOW() - INTERVAL 2 DAY),
+    -- 2. [FAIL: Method] Subscription within 30 days, but paid via CASH (Tests payment_method filter)
+    (2,  2,  2,    NULL, 'CASH-REC-202611-001', 4999.00, 'cash',  FALSE, NULL, 
+     NOW() - INTERVAL 5 DAY),
+    -- 3. [PASS] Mid-period subscription payment via GCash (Day 12)
+    (3,  3,  3,    NULL, 'GCASH-202611-1002', 1450.00, 'gcash', FALSE, NULL, 
+     NOW() - INTERVAL 12 DAY),
+    -- 4. [PASS] High-value plan payment via GCash (Day 20, ₱8,999.00)
+    (4,  4,  4,    NULL, 'GCASH-202611-1003', 8999.00, 'gcash', FALSE, NULL, 
+     NOW() - INTERVAL 20 DAY),
+    -- 5. [PASS] Boundary test: Day 28 of 30-day window via GCash (Tests cutoff inclusion)
+    (5,  5,  5,    NULL, 'GCASH-202611-1004', 1200.50, 'gcash', FALSE, NULL, 
+     NOW() - INTERVAL 28 DAY),
+    -- 6. [PASS / REFUND TEST] GCash sub within 30 days, but marked REFUNDED (refunded_at >= created_at)
+    -- Tests if your report separates gross vs net revenue or displays a "Refunded" tag
+    (6,  6,  6,    NULL, 'GCASH-202611-1005', 1200.50, 'gcash', TRUE,  NOW() - INTERVAL 1 DAY, 
+     NOW() - INTERVAL 10 DAY),
+    -- 7. [FAIL: Date] GCash subscription, but created 45 days ago (Tests date range exclusion)
+    (7,  8,  8,    NULL, 'GCASH-202610-1006', 4999.00, 'gcash', FALSE, NULL, 
+     NOW() - INTERVAL 45 DAY),
+    -- 8. [FAIL: Date & Method] Paid via CASH, 75 days ago (Dual negative test)
+    (8,  9,  9,    NULL, 'CASH-REC-202609-002', 8999.00, 'cash',  FALSE, NULL, 
+     NOW() - INTERVAL 75 DAY),
+    -- 9. [FAIL: Source] Recent GCash payment, but for a CLASS BOOKING (subscription_id IS NULL)
+    -- Verifies bookings do not leak into subscription reports
+    (9,  1,  NULL, 1,    'GCASH-202611-1007', 350.00,  'gcash', FALSE, NULL, 
+     NOW() - INTERVAL 3 DAY),
+    -- 10. [FAIL: Source & Method] Cash payment for a CLASS BOOKING
+    (10, 2,  NULL, 2,    'CASH-REC-202611-003', 500.00,  'cash',  FALSE, NULL, 
+     NOW() - INTERVAL 7 DAY);
+    
