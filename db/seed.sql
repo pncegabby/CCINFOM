@@ -7,8 +7,9 @@ TRUNCATE TABLE classes;
 TRUNCATE TABLE staff;
 TRUNCATE TABLE membership_plans;
 TRUNCATE TABLE members;
+TRUNCATE TABLE payments;
 
--- Run seed.sql once after creating a fresh database.
+SET FOREIGN_KEY_CHECKS = 0;
 
 INSERT INTO membership_plans (id, name, description, fee, duration_days, status, created_at) -- No need for updated_at because it updates automatically
 VALUES 
@@ -346,3 +347,40 @@ VALUES
     (10, 3, 2, 'Canceled', NOW() - INTERVAL 5 DAY,  NOW() - INTERVAL 4 DAY);
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+TRUNCATE TABLE payments;
+INSERT INTO payments (id, member_id, subscription_id, booking_id, reference_no, amount, payment_method, is_refunded, refunded_at, created_at)
+VALUES
+    -- 1. [PASS] Standard recent subscription payment via GCash (Day 2)
+    (1,  1,  1,    NULL, 'GCASH-202611-1001', 1200.50, 'gcash', FALSE, NULL, 
+     NOW() - INTERVAL 2 DAY),
+    -- 2. [FAIL: Method] Subscription within 30 days, but paid via CASH (Tests payment_method filter)
+    (2,  2,  2,    NULL, 'CASH-REC-202611-001', 4999.00, 'cash',  FALSE, NULL, 
+     NOW() - INTERVAL 5 DAY),
+    -- 3. [PASS] Mid-period subscription payment via GCash (Day 12)
+    (3,  3,  3,    NULL, 'GCASH-202611-1002', 1450.00, 'gcash', FALSE, NULL, 
+     NOW() - INTERVAL 12 DAY),
+    -- 4. [PASS] High-value plan payment via GCash (Day 20, ₱8,999.00)
+    (4,  4,  4,    NULL, 'GCASH-202611-1003', 8999.00, 'gcash', FALSE, NULL, 
+     NOW() - INTERVAL 20 DAY),
+    -- 5. [PASS] Boundary test: Day 28 of 30-day window via GCash (Tests cutoff inclusion)
+    (5,  5,  5,    NULL, 'GCASH-202611-1004', 1200.50, 'gcash', FALSE, NULL, 
+     NOW() - INTERVAL 28 DAY),
+    -- 6. [PASS / REFUND TEST] GCash sub within 30 days, but marked REFUNDED (refunded_at >= created_at)
+    -- Tests if your report separates gross vs net revenue or displays a "Refunded" tag
+    (6,  6,  6,    NULL, 'GCASH-202611-1005', 1200.50, 'gcash', TRUE,  NOW() - INTERVAL 1 DAY, 
+     NOW() - INTERVAL 10 DAY),
+    -- 7. [FAIL: Date] GCash subscription, but created 45 days ago (Tests date range exclusion)
+    (7,  8,  8,    NULL, 'GCASH-202610-1006', 4999.00, 'gcash', FALSE, NULL, 
+     NOW() - INTERVAL 45 DAY),
+    -- 8. [FAIL: Date & Method] Paid via CASH, 75 days ago (Dual negative test)
+    (8,  9,  9,    NULL, 'CASH-REC-202609-002', 8999.00, 'cash',  FALSE, NULL, 
+     NOW() - INTERVAL 75 DAY),
+    -- 9. [FAIL: Source] Recent GCash payment, but for a CLASS BOOKING (subscription_id IS NULL)
+    -- Verifies bookings do not leak into subscription reports
+    (9,  1,  NULL, 1,    'GCASH-202611-1007', 350.00,  'gcash', FALSE, NULL, 
+     NOW() - INTERVAL 3 DAY),
+    -- 10. [FAIL: Source & Method] Cash payment for a CLASS BOOKING
+    (10, 2,  NULL, 2,    'CASH-REC-202611-003', 500.00,  'cash',  FALSE, NULL, 
+     NOW() - INTERVAL 7 DAY);
+    
