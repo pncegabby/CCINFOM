@@ -9,6 +9,8 @@ TRUNCATE TABLE staff;
 TRUNCATE TABLE membership_plans;
 TRUNCATE TABLE members;
 
+SET FOREIGN_KEY_CHECKS = 1;
+
 -- ----------------------------------------------------------------------------
 -- Membership Plans Dummy Seed Data
 -- ----------------------------------------------------------------------------

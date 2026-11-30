@@ -26,7 +26,7 @@ CREATE TABLE members (
 
 CREATE INDEX idx_members_status_created_at ON members(member_status, created_at);
 
--- Membership Plan Subscriptions
+-- Membership Plans
 CREATE TABLE membership_plans (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, -- Not using BINARY(16) because it is a simple DB app
     name VARCHAR(150) NOT NULL,
@@ -130,6 +130,8 @@ CREATE TABLE membership_subscriptions (
         ON DELETE RESTRICT
 );
 
+CREATE INDEX idx_subs_end_date ON membership_subscriptions (end_date);
+
 -- Class Bookings Record Management
 CREATE TABLE bookings (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -153,6 +155,7 @@ CREATE TABLE bookings (
 CREATE INDEX idx_bookings_class_status ON bookings (class_id, status);
 CREATE INDEX idx_bookings_member ON bookings (member_id);
 
+-- Payments Table
 CREATE TABLE payments (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     member_id BIGINT UNSIGNED NOT NULL,
@@ -183,3 +186,5 @@ CREATE TABLE payments (
         ON DELETE RESTRICT
 
 );
+
+CREATE INDEX idx_payments_method_created ON payments (payment_method, created_at);

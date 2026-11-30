@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+
+{% block head %}
+{% endblock %}
+
+{% block body %}
+<!-- Header Bar -->
+<div class="pb-4 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex flex-wrap items-center gap-3">
+        <!-- Month & Year Selector -->
+        <form method="GET" action="{{ url_for('members_report.list_members_report') }}" class="flex items-center gap-3">
+            <label class="flex items-center gap-2 border border-gray-300 rounded-full px-4 py-2 hover:bg-gray-50 transition-colors cursor-pointer h-10">
+                <span class="text-sm text-gray-400">Period</span>
+                <input
+                    type="month"
+                    name="period"
+                    value="{{ period }}"
+                    onchange="this.form.submit()"
+                    class="text-sm text-gray-700 bg-transparent cursor-pointer focus:outline-none focus:ring-0"
+                >
+            </label>
+            <noscript>
+                <button type="submit" class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors inline-flex items-center h-10">
+                    Filter
+                </button>
+            </noscript>
+        </form>
+
+        <span class="text-sm text-gray-500">Showing new active members and monthly check-ins for {{ month_title }}</span>
+    </div>
+
+    <!-- Metrics: Total New Active Members & Total Check-ins -->
+    <div class="flex items-center gap-4">
+        <span class="text-sm text-gray-500">
+            {{ total_members }} new active member{{ 's' if total_members != 1 else '' }} &bull; {{ total_check_ins }} total check-in{{ 's' if total_check_ins != 1 else '' }}
+        </span>
+    </div>
+</div>
+
+<!-- Members Report Table -->
+<div class="overflow-x-auto border border-gray-300 rounded-2xl pt-2">
+    <table class="w-full border-collapse text-left">
+        <thead>
+            <tr class="text-gray-400">
+                <th class="font-normal pb-2 pl-4">Full Name</th>
+                <th class="font-normal pb-2">Email</th>
+                <th class="font-normal pb-2">Phone Number</th>
+                <th class="font-normal pb-2">Active Plan</th>
+                <th class="font-normal pb-2">Registered At</th>
+                <th class="font-normal pb-2 pr-4">Monthly Check-Ins</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-300 border-t border-gray-300">
+            {% for member in members %}
+            <tr class="group relative hover:bg-gray-50 transition-colors">
+                <td class="py-4 pl-4 text-sm font-medium text-gray-900">{{ member.fullname }}</td>
+                <td class="text-sm text-gray-600">{{ member.email }}</td>
+                <td class="text-sm text-gray-600">{{ member.phone_no }}</td>
+                <td class="text-sm text-gray-600">{{ member.active_plan or 'None' }}</td>
+                <td class="text-sm text-gray-500">{{ member.created_at }}</td>
+                <td class="text-sm pr-4">
+                    {% if member.check_in_count > 0 %}
+                        <span class="inline-flex items-center gap-1.5 text-accent font-medium">
+                            <span class="inline-block w-2 h-2 rounded-full bg-accent"></span>
+                            {{ member.check_in_count }} check-in{{ 's' if member.check_in_count != 1 else '' }}
+                        </span>
+                    {% else %}
+                        <span class="inline-flex items-center gap-1.5 text-gray-400">
+                            <span class="inline-block w-2 h-2 rounded-full bg-gray-300"></span>
+                            0 check-ins
+                        </span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" class="py-8 text-center text-sm text-gray-400">No new active members found for {{ month_title }}.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

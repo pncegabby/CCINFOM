@@ -47,15 +47,47 @@ def refund_payment():
     id = request.form.get('id')
     filter_mode = request.args.get('filter', 'report')
 
-    query = text("""
-        UPDATE payments 
-        SET is_refunded = TRUE, 
-        refunded_at = CURRENT_TIMESTAMP 
-        WHERE id = :id AND is_refunded = FALSE""")
-
     with engine.begin() as connection:
-        connection.execute(query, {'id': id})
-        return redirect(url_for('payments.list_payments', filter=filter_mode))
+        payment = connection.execute(
+            text("SELECT id, subscription_id, booking_id, is_refunded FROM payments WHERE id = :id"),
+            {'id': id}
+        ).fetchone()
+
+        if payment and not payment.is_refunded:
+            connection.execute(
+                text("""
+                    UPDATE payments 
+                    SET is_refunded = TRUE, 
+                        refunded_at = CURRENT_TIMESTAMP 
+                    WHERE id = :id AND is_refunded = FALSE
+                """),
+                {'id': id}
+            )
+
+            # Auto-cancel subscription if refunded
+            if payment.subscription_id:
+                connection.execute(
+                    text("""
+                        UPDATE membership_subscriptions
+                        SET status = 'Cancelled',
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE id = :sub_id AND status = 'Active'
+                    """),
+                    {'sub_id': payment.subscription_id}
+                )
+
+            # Auto-cancel booking if refunded
+            if payment.booking_id:
+                connection.execute(
+                    text("""
+                        UPDATE bookings
+                        SET status = 'Canceled',
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE id = :booking_id AND status != 'Canceled'
+                    """),
+                    {'booking_id': payment.booking_id}
+                )
+    return redirect(url_for('payments.list_payments', filter=filter_mode))
 
 
 @payments_bp.route('/create', methods=['POST'])

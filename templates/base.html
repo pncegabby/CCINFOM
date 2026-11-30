@@ -80,6 +80,10 @@
             <div class="mb-8">
                 <div class="text-gray-400 text-sm pl-2 pb-2">Reports</div>
 
+                {% call nav_item('members_report.list_members_report', 'Members') %}
+                    <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-check preview-icon"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>
+                {% endcall %}
+
                 {% call nav_item('subscriptions_report.list_subscriptions_report', 'Subscriptions') %}
                     <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text preview-icon"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
                 {% endcall %}
@@ -117,8 +121,10 @@
             'classes.list_classes': ('Management', 'Classes'),
             'bookings.list_bookings': ('Management', 'Bookings'),
             'payments.list_payments': ('Management', 'Payments'),
+            'members_report.list_members_report': ('Reports', 'Members Report'),
             'subscriptions_report.list_subscriptions_report': ('Reports', 'Member Subscriptions'),
-            'attendance_report.attendance_report': ('Reports', 'Attendance Report')
+            'attendance_report.attendance_report': ('Reports', 'Attendance Report'),
+            'staff_report.list_staff_report': ('Reports', 'Staff Report')
         } %}
 
         {% set current = nav_map.get(request.endpoint, ('App', 'Page')) %}
