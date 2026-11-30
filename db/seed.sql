@@ -1,6 +1,13 @@
 SET FOREIGN_KEY_CHECKS = 0;
 
+TRUNCATE TABLE bookings;
+TRUNCATE TABLE member_attendance;
 TRUNCATE TABLE membership_subscriptions;
+TRUNCATE TABLE classes;
+TRUNCATE TABLE staff;
+TRUNCATE TABLE membership_plans;
+TRUNCATE TABLE members;
+
 -- Run seed.sql once after creating a fresh database.
 
 INSERT INTO membership_plans (id, name, description, fee, duration_days, status, created_at) -- No need for updated_at because it updates automatically
@@ -21,7 +28,6 @@ VALUES
 -- ----------------------------------------------------------------------------
 -- Members Dummy Seed Data
 -- ----------------------------------------------------------------------------
-TRUNCATE TABLE members;
 
 INSERT INTO members (id, fullname, email, phone_no, member_status, created_at, updated_at)
 VALUES
@@ -269,8 +275,6 @@ VALUES
     (12, 12, 12, 'Expired',   CURDATE() - INTERVAL 150 DAY, CURDATE() - INTERVAL 90 DAY,  NOW() - INTERVAL 150 DAY, NOW() - INTERVAL 90 DAY),
     (13, 1,  1,  'Expired',   CURDATE() - INTERVAL 40 DAY,  CURDATE() - INTERVAL 39 DAY,  NOW() - INTERVAL 40 DAY,  NOW() - INTERVAL 39 DAY);
 
-SET FOREIGN_KEY_CHECKS = 1;
-
 -- ----------------------------------------------------------------------------
 -- Membership Subscriptions Dummy Seed Data
 -- ----------------------------------------------------------------------------
@@ -296,5 +300,49 @@ VALUES
     (11, 11, 11, 'Expired',   CURDATE() - INTERVAL 60 DAY,  CURDATE() - INTERVAL 30 DAY,  NOW() - INTERVAL 60 DAY,  NOW() - INTERVAL 30 DAY),
     (12, 12, 12, 'Expired',   CURDATE() - INTERVAL 150 DAY, CURDATE() - INTERVAL 90 DAY,  NOW() - INTERVAL 150 DAY, NOW() - INTERVAL 90 DAY),
     (13, 1,  1,  'Expired',   CURDATE() - INTERVAL 40 DAY,  CURDATE() - INTERVAL 39 DAY,  NOW() - INTERVAL 40 DAY,  NOW() - INTERVAL 39 DAY);
+
+-- ----------------------------------------------------------------------------
+-- Member Attendance Dummy Seed Data
+-- ----------------------------------------------------------------------------
+INSERT INTO member_attendance (id, member_id, check_in_time, check_out_time, created_at)
+VALUES
+    -- Completed sessions across the past 30 days (populates 30-Day Daily Avg & History)
+    (1, 1, NOW() - INTERVAL 14 DAY - INTERVAL 90 MINUTE, NOW() - INTERVAL 14 DAY, NOW() - INTERVAL 14 DAY - INTERVAL 90 MINUTE),
+    (2, 2, NOW() - INTERVAL 10 DAY - INTERVAL 75 MINUTE, NOW() - INTERVAL 10 DAY, NOW() - INTERVAL 10 DAY - INTERVAL 75 MINUTE),
+    (3, 3, NOW() - INTERVAL 7 DAY - INTERVAL 60 MINUTE,  NOW() - INTERVAL 7 DAY,  NOW() - INTERVAL 7 DAY - INTERVAL 60 MINUTE),
+    (4, 1, NOW() - INTERVAL 5 DAY - INTERVAL 80 MINUTE,  NOW() - INTERVAL 5 DAY,  NOW() - INTERVAL 5 DAY - INTERVAL 80 MINUTE),
+    (5, 4, NOW() - INTERVAL 3 DAY - INTERVAL 110 MINUTE, NOW() - INTERVAL 3 DAY,  NOW() - INTERVAL 3 DAY - INTERVAL 110 MINUTE),
+    (6, 5, NOW() - INTERVAL 2 DAY - INTERVAL 65 MINUTE,  NOW() - INTERVAL 2 DAY,  NOW() - INTERVAL 2 DAY - INTERVAL 65 MINUTE),
+    (7, 8, NOW() - INTERVAL 1 DAY - INTERVAL 50 MINUTE,  NOW() - INTERVAL 1 DAY,  NOW() - INTERVAL 1 DAY - INTERVAL 50 MINUTE),
+
+    -- Completed session today (counts toward "Completed Today" on Terminal)
+    (8, 2, NOW() - INTERVAL 3 HOUR, NOW() - INTERVAL 2 HOUR, NOW() - INTERVAL 3 HOUR),
+
+    -- Currently checked-in open sessions (check_out_time IS NULL -> tests Open Session Lock)
+    (9,  1, NOW() - INTERVAL 35 MINUTE, NULL, NOW() - INTERVAL 35 MINUTE),
+    (10, 3, NOW() - INTERVAL 15 MINUTE, NULL, NOW() - INTERVAL 15 MINUTE);
+
+-- ----------------------------------------------------------------------------
+-- Class Bookings Dummy Seed Data
+-- ----------------------------------------------------------------------------
+INSERT INTO bookings (id, class_id, member_id, status, created_at, updated_at)
+VALUES
+    -- Pending bookings within the past 30 days (tests "Pending (Past 30 Days)" filter)
+    (1, 1, 1, 'Pending',   NOW() - INTERVAL 2 DAY,  NOW() - INTERVAL 2 DAY),
+    (2, 2, 4, 'Pending',   NOW() - INTERVAL 5 DAY,  NOW() - INTERVAL 5 DAY),
+    (3, 7, 5, 'Pending',   NOW() - INTERVAL 1 DAY,  NOW() - INTERVAL 1 DAY),
+
+    -- Confirmed bookings across scheduled classes
+    (4, 1, 2, 'Confirmed', NOW() - INTERVAL 4 DAY,  NOW() - INTERVAL 3 DAY),
+    (5, 2, 3, 'Confirmed', NOW() - INTERVAL 6 DAY,  NOW() - INTERVAL 4 DAY),
+    (6, 4, 8, 'Confirmed', NOW() - INTERVAL 3 DAY,  NOW() - INTERVAL 2 DAY),
+    (7, 8, 9, 'Confirmed', NOW() - INTERVAL 2 DAY,  NOW() - INTERVAL 1 DAY),
+
+    -- Attended booking
+    (8, 5, 10,'Attended',  NOW() - INTERVAL 8 DAY,  NOW() - INTERVAL 2 DAY),
+
+    -- Canceled bookings (soft-deleted; releases seat and allows re-booking same class)
+    (9,  1, 10,'Canceled', NOW() - INTERVAL 7 DAY,  NOW() - INTERVAL 6 DAY),
+    (10, 3, 2, 'Canceled', NOW() - INTERVAL 5 DAY,  NOW() - INTERVAL 4 DAY);
 
 SET FOREIGN_KEY_CHECKS = 1;

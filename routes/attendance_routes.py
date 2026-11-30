@@ -8,7 +8,6 @@ attendance_bp = Blueprint(
     "attendance",
     __name__,
     url_prefix="/attendance",
-    template_folder="templates",
 )
 
 
@@ -39,7 +38,14 @@ def terminal():
                        m.fullname,
                        m.email,
                        TIMESTAMPDIFF(MINUTE, a.check_in_time, NOW()) AS elapsed_minutes,
-                       1 AS has_active_subscription
+                       EXISTS(
+                           SELECT 1
+                           FROM membership_subscriptions s
+                           WHERE s.member_id = m.id
+                             AND s.status = 'Active'
+                             AND s.start_date <= CURDATE()
+                             AND s.end_date >= CURDATE()
+                       ) AS has_active_subscription
                 FROM member_attendance a
                 JOIN members m ON a.member_id = m.id
                 WHERE a.check_out_time IS NULL
@@ -55,7 +61,14 @@ def terminal():
                        m.email,
                        open_att.id AS open_attendance_id,
                        open_att.check_in_time AS open_check_in_time,
-                       1 AS has_active_subscription
+                       EXISTS(
+                           SELECT 1
+                           FROM membership_subscriptions s
+                           WHERE s.member_id = m.id
+                             AND s.status = 'Active'
+                             AND s.start_date <= CURDATE()
+                             AND s.end_date >= CURDATE()
+                       ) AS has_active_subscription
                 FROM members m
                 LEFT JOIN member_attendance open_att
                   ON open_att.member_id = m.id
@@ -127,7 +140,14 @@ def check_in():
             member = conn.execute(
                 text("""
                     SELECT m.id, m.fullname, m.member_status,
-                           1 AS has_active_subscription
+                           EXISTS(
+                               SELECT 1
+                               FROM membership_subscriptions s
+                               WHERE s.member_id = m.id
+                                 AND s.status = 'Active'
+                                 AND s.start_date <= CURDATE()
+                                 AND s.end_date >= CURDATE()
+                           ) AS has_active_subscription
                     FROM members m
                     WHERE m.id = :member_id
                 """),
@@ -186,7 +206,7 @@ def check_in():
                 flash(f"Checked in {member['fullname']}. Session is now open.", "success")
             else:
                 flash(
-                    f"Checked in {member['fullname']} (Note: no active Paid subscription on file).",
+                    f"Checked in {member['fullname']} (Note: no active subscription on file).",
                     "warning",
                 )
 

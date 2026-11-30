@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block body %}
+<div class="max-w-2xl space-y-6">
+  <!-- Page Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900">
+        {% if booking %}Edit Booking #{{ booking.id }}{% else %}New Class Booking{% endif %}
+      </h1>
+      <p class="text-sm text-gray-500 mt-1">
+        {% if booking %}
+          Update booking status or class assignment. Setting status to Canceled performs a soft-delete.
+        {% else %}
+          Select an active member, a scheduled class, and an initial status (Pending or Confirmed).
+        {% endif %}
+      </p>
+    </div>
+    <div class="shrink-0">
+      <a href="{{ url_for('bookings.list_bookings') }}"
+         class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50">
+        &larr; Back to Bookings
+      </a>
+    </div>
+  </div>
+
+  <!-- Form Card -->
+  <section class="p-6 bg-white border border-gray-200 rounded-2xl space-y-5" aria-labelledby="booking-form-heading">
+    <h2 id="booking-form-heading" class="text-lg font-semibold text-gray-900">
+      {% if booking %}Booking Details{% else %}Create Class Booking{% endif %}
+    </h2>
+
+    <form method="POST"
+          action="{% if booking %}{{ url_for('bookings.edit_booking', booking_id=booking.id) }}{% else %}{{ url_for('bookings.create_booking') }}{% endif %}"
+          aria-labelledby="booking-form-heading"
+          class="space-y-4">
+
+      {% if booking %}
+        <div>
+          <label for="member_display" class="block text-sm font-medium text-gray-700 mb-1">Member</label>
+          <input type="text"
+                 id="member_display"
+                 value="{{ booking.fullname }} ({{ booking.email }})"
+                 readonly
+                 class="w-full px-3 py-2 text-sm text-gray-600 bg-gray-50 border border-gray-200 rounded-xl">
+        </div>
+      {% else %}
+        <div>
+          <label for="member_id" class="block text-sm font-medium text-gray-700 mb-1">
+            Active Member <span class="text-red-500" aria-hidden="true">*</span>
+          </label>
+          <select id="member_id" name="member_id" required
+                  class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-green-600">
+            <option value="">— Select an active member —</option>
+            {% for m in members %}
+              <option value="{{ m.id }}"
+                      {% if form_data.get('member_id') == m.id|string %}selected{% endif %}>
+                {{ m.fullname }} ({{ m.email }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+      {% endif %}
+
+      <div>
+        <label for="class_id" class="block text-sm font-medium text-gray-700 mb-1">
+          Scheduled Class <span class="text-red-500" aria-hidden="true">*</span>
+        </label>
+        <select id="class_id" name="class_id" required aria-describedby="class-help"
+                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-green-600">
+          <option value="">— Select a scheduled class —</option>
+          {% for cls in classes %}
+            {% set is_full = cls.enrolled_count >= cls.capacity %}
+            {% set is_current = booking and booking.class_id == cls.id %}
+            {% set is_selected = is_current or (form_data.get('class_id') == cls.id|string) %}
+            <option value="{{ cls.id }}"
+                    {% if is_selected %}selected{% endif %}
+                    {% if (not cls.is_active or is_full) and not is_current %}disabled{% endif %}>
+              {{ cls.title }} — Room {{ cls.room_number }} | {{ cls.starts_at.strftime('%b %d, %I:%M %p') }}
+              ({{ cls.enrolled_count }}/{{ cls.capacity }} seats)
+              {% if not cls.is_active %} [INACTIVE]{% elif is_full %} [FULL]{% endif %}
+            </option>
+          {% endfor %}
+        </select>
+        <p id="class-help" class="text-xs text-gray-500 mt-1">
+          Full or inactive classes are disabled for new enrollments.
+        </p>
+      </div>
+
+      <fieldset class="space-y-2 pt-1">
+        <legend class="block text-sm font-medium text-gray-700">
+          Booking Status <span class="text-red-500" aria-hidden="true">*</span>
+        </legend>
+        <div class="space-y-2 border border-gray-200 rounded-xl p-3.5 bg-gray-50/50">
+          {% if booking %}
+            {% for st, desc in [
+              ('Pending', 'Pending (awaiting payment/confirmation)'),
+              ('Confirmed', 'Confirmed (reserves seat)'),
+              ('Attended', 'Attended (completed)'),
+              ('Canceled', 'Canceled (soft-delete, releases seat)')
+            ] %}
+              <label for="status-{{ st|lower }}" class="flex items-center gap-2.5 text-sm text-gray-700 cursor-pointer">
+                <input type="radio" id="status-{{ st|lower }}" name="status" value="{{ st }}"
+                       {% if booking.status == st %}checked{% endif %}
+                       class="text-green-700 focus:ring-green-600">
+                <span>{{ desc }}</span>
+              </label>
+            {% endfor %}
+          {% else %}
+            <label for="status-pending" class="flex items-center gap-2.5 text-sm text-gray-700 cursor-pointer">
+              <input type="radio" id="status-pending" name="status" value="Pending"
+                     {% if form_data.get('status', 'Pending') == 'Pending' %}checked{% endif %}
+                     class="text-green-700 focus:ring-green-600">
+              <span>Pending (reserves seat, awaiting payment)</span>
+            </label>
+            <label for="status-confirmed" class="flex items-center gap-2.5 text-sm text-gray-700 cursor-pointer">
+              <input type="radio" id="status-confirmed" name="status" value="Confirmed"
+                     {% if form_data.get('status') == 'Confirmed' %}checked{% endif %}
+                     class="text-green-700 focus:ring-green-600">
+              <span>Confirmed (reserves seat)</span>
+            </label>
+          {% endif %}
+        </div>
+      </fieldset>
+
+      <div class="flex items-center gap-3 pt-2">
+        <button type="submit"
+                style="background-color: #15803d; color: #ffffff;"
+                class="px-5 py-2.5 text-sm font-semibold rounded-xl hover:opacity-90 cursor-pointer">
+          {% if booking %}Save Changes{% else %}Create Booking{% endif %}
+        </button>
+        <a href="{{ url_for('bookings.list_bookings') }}"
+           class="px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200">
+          Cancel
+        </a>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}
