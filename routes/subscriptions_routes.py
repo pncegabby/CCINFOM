@@ -47,7 +47,12 @@ def list_subscriptions():
     base_select = """
         SELECT ms.id, ms.member_id, ms.plan_id,
                m.fullname, m.email, m.phone_no,
-               mp.name AS plan, ms.status, ms.start_date, ms.end_date
+               mp.name AS plan, mp.fee AS plan_fee, ms.status, ms.start_date, ms.end_date,
+               COALESCE((
+                   SELECT SUM(p.amount)
+                   FROM payments p
+                   WHERE p.subscription_id = ms.id AND p.is_refunded = FALSE
+               ), 0) AS total_paid
         FROM membership_subscriptions ms
         JOIN members m ON m.id = ms.member_id
         JOIN membership_plans mp ON mp.id = ms.plan_id

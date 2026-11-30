@@ -11,7 +11,7 @@
         <!--Full name-->
         <div class="flex flex-col space-y-2">
             <label class="text-sm">
-                Full Name <span class="text-xs text-gray-500">(max of 255 characters)</span>
+                Full Name <span class="text-xs text-red-500">*</span> <span class="text-xs text-gray-500">(max of 255 characters)</span>
             </label>
             <input id="updateMemberFullname" type="text" onfocusout="this.value = this.value.trim()" name="fullname" maxlength="255" required class="rounded-xl p-4 border border-gray-300" placeholder="Type here">
         </div>
@@ -19,7 +19,7 @@
         <!--Email-->
         <div class="flex flex-col space-y-2">
             <label class="text-sm">
-                Email Address <span class="text-xs text-gray-500">(unique, max of 254 characters)</span>
+                Email Address <span class="text-xs text-red-500">*</span> <span class="text-xs text-gray-500">(unique, max of 254 characters)</span>
             </label>
             <input id="updateMemberEmail" type="email" onfocusout="this.value = this.value.trim()" name="email" maxlength="254" required class="rounded-xl p-4 border border-gray-300" placeholder="Type here">
         </div>
@@ -27,7 +27,7 @@
         <!--Phone Number-->
         <div class="flex flex-col space-y-2">
             <label class="text-sm">
-                Phone Number <span class="text-xs text-gray-500">(max of 20 characters)</span>
+                Phone Number <span class="text-xs text-red-500">*</span> <span class="text-xs text-gray-500">(max of 20 characters)</span>
             </label>
             <input id="updateMemberPhone" type="text" onfocusout="this.value = this.value.trim()" name="phone_no" maxlength="20" required class="rounded-xl p-4 border border-gray-300" placeholder="Type here">
         </div>

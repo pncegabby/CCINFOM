@@ -4,17 +4,17 @@
 {% endblock %}
 
 {% block body %}
-<div class="pb-4 flex justify-between">
-    <div class="flex items-center space-x-4">
+<div class="pb-4 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex flex-wrap items-center gap-3">
         <!-- Sort Dropdown -->
         <div 
             onclick="this.querySelector('select').showPicker()"
-            class="cursor-pointer hover:bg-gray-50 border border-gray-300 rounded-full px-4 py-2 transition-colors"
+            class="cursor-pointer hover:bg-gray-50 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors inline-flex items-center h-10"
         >
             <select
                 onchange="onSortChange(this.value)"
                 name="sort"
-                class="cursor-pointer focus:outline-none focus:ring-0"
+                class="cursor-pointer focus:outline-none focus:ring-0 text-sm bg-transparent"
             >
                 <option value="created_at" {% if sort == 'created_at' %}selected{% endif %}>Created At</option>
                 <option value="fullname" {% if sort == 'fullname' %}selected{% endif %}>Full Name</option>
@@ -23,15 +23,18 @@
         
         <!-- Filter Toggle -->
         {% if filter == 'active_30d' %}
-            <a href="{{ url_for('members.list_members', filter='all', sort=sort) }}" class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 transition-colors">Show All</a>
+            <a href="{{ url_for('members.list_members', filter='all', sort=sort) }}" class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors inline-flex items-center h-10">Show All</a>
             <span class="text-sm text-gray-500">Showing active members registered in the past 30 days</span>
         {% else %}
-            <a href="{{ url_for('members.list_members', filter='active_30d', sort=sort) }}" class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 transition-colors">Show Past 30 Days Active</a>
+            <a href="{{ url_for('members.list_members', filter='active_30d', sort=sort) }}" class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors inline-flex items-center h-10">Show Past 30 Days Active</a>
         {% endif %}
     </div>
 
-    <!-- Add Member Button -->
-    <button onclick="document.getElementById('createMemberModal').showModal()" class="px-4 py-2 mr-1 cursor-pointer rounded-2xl border border-gray-300 bg-gray-50 hover:bg-gray-100 transition-colors">+ Add New Member</button>
+    <!-- Number of Results & Add Button -->
+    <div class="flex items-center gap-4">
+        <span class="text-sm text-gray-500">{{ members|length }} results</span>
+        <button onclick="document.getElementById('createMemberModal').showModal()" class="px-4 py-2 mr-1 cursor-pointer rounded-2xl border border-gray-300 bg-gray-50 hover:bg-gray-100 transition-colors text-sm inline-flex items-center h-10">+ Add New Member</button>
+    </div>
 </div>
 
 {% include '/modals/create-member.html' %}

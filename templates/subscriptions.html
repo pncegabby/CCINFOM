@@ -70,6 +70,7 @@
 {% include '/modals/create-subscription.html' %}
 {% include '/modals/update-subscription.html' %}
 {% include '/modals/delete-subscription.html' %}
+{% include '/modals/create-payment.html' %}
 
 <!-- Subscriptions Table -->
 <div class="overflow-x-auto border border-gray-300 rounded-2xl pt-2">
@@ -115,6 +116,25 @@
                 <td class="text-sm text-gray-600">{{ subscription.end_date }}</td>
                 <td class="py-4 pr-4 text-right whitespace-nowrap">
                     <div class="inline-flex items-center space-x-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
+                    <!--Record Payment Button-->
+                    {% set remaining = subscription.plan_fee - subscription.total_paid %}
+                    {% set suggested_amount = '%.2f'|format(remaining if remaining > 0 else subscription.plan_fee) %}
+                    <button
+                        type="button"
+                        data-subscription-id="{{ subscription.id }}"
+                        data-member-id="{{ subscription.member_id }}"
+                        data-member-name="{{ subscription.fullname }}"
+                        data-item-name="{{ subscription.plan }}"
+                        data-total-fee="{{ subscription.plan_fee }}"
+                        data-total-paid="{{ subscription.total_paid }}"
+                        data-remaining="{{ remaining if remaining > 0 else 0 }}"
+                        data-amount="{{ suggested_amount }}"
+                        onclick="openPaymentModal(this)"
+                        class="cursor-pointer"
+                        title="Record Payment"
+                    >
+                        <svg class="text-gray-500 hover:text-green-600 transition-colors" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/></svg>
+                    </button>
                     <!--Edit Status Button-->
                     <button
                         data-id="{{ subscription.id }}"
@@ -168,6 +188,26 @@
         document.getElementById('deleteSubscriptionName').textContent = button.dataset.name;
 
         document.getElementById('deleteSubscriptionModal').showModal();
+    }
+
+    function openPaymentModal(button) {
+        const d = button.dataset;
+
+        document.getElementById('paymentMemberId').value = d.memberId;
+        document.getElementById('paymentSubscriptionId').value = d.subscriptionId || '';
+        document.getElementById('paymentBookingId').value = d.bookingId || '';
+
+        document.getElementById('paymentMemberName').textContent = d.memberName;
+        document.getElementById('paymentItemTitle').textContent = d.itemName;
+        document.getElementById('paymentTotalFeeText').textContent = `PHP ${Number(d.totalFee).toFixed(2)}`;
+        document.getElementById('paymentAlreadyPaidText').textContent = `PHP ${Number(d.totalPaid).toFixed(2)}`;
+        document.getElementById('paymentRemainingBalanceText').textContent = `PHP ${Number(d.remaining).toFixed(2)}`;
+        
+        document.getElementById('paymentAmount').value = d.amount;
+        document.getElementById('paymentReferenceNo').value = '';
+        document.getElementById('paymentMethod').value = 'cash';
+
+        document.getElementById('createPaymentModal').showModal();
     }
 </script>
 {% endblock %}

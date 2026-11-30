@@ -3,78 +3,84 @@
 {% block body %}
 
 <!-- PAGE HEADER -->
-<div class="flex flex-wrap justify-between items-center gap-3 mb-6">
-    <h1 class="text-xl font-semibold">Staff Records</h1>
-
-    <div class="flex gap-2 items-center">
+<div class="pb-4 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex flex-wrap items-center gap-3">
         {% if filter_mode == 'trainers' %}
         <a href="{{ url_for('staff.list_staff', filter='all') }}"
-           class="border rounded-xl px-4 py-2">
+           class="h-10 inline-flex items-center hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors">
             Show All
         </a>
+        <span class="text-sm text-gray-500">Showing trainers registered in the last 30 days with monthly salary above ₱10,000.</span>
         {% else %}
         <a href="{{ url_for('staff.list_staff', filter='trainers') }}"
-           class="border rounded-xl px-4 py-2">
+           class="h-10 inline-flex items-center hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors">
             Recent Trainers
         </a>
         {% endif %}
+    </div>
 
+    <!-- Number of Results & Add Button -->
+    <div class="flex items-center gap-4">
+        <span class="text-sm text-gray-500">{{ staff_records|length }} results</span>
         <button type="button"
                 onclick="document.getElementById('createStaffModal').showModal()"
-                class="rounded-xl px-4 py-2 bg-accent text-white cursor-pointer">
-            + Add Staff
+                class="h-10 inline-flex items-center px-4 py-2 mr-1 cursor-pointer rounded-2xl border border-gray-300 bg-gray-50 hover:bg-gray-100 transition-colors text-sm">
+            + Add New Staff
         </button>
     </div>
 </div>
 
-{% if filter_mode == 'trainers' %}
-<p class="text-sm text-gray-500 mb-4">
-    Showing trainers registered in the last 30 days
-    with monthly salary above ₱10,000.
-</p>
-{% endif %}
-
 <!-- STAFF TABLE -->
-<div class="overflow-x-auto border border-gray-300 rounded-xl">
-    <table class="w-full text-left text-sm">
-        <thead class="bg-gray-50">
-            <tr>
-                <th class="p-3">Name</th>
-                <th class="p-3">Role</th>
-                <th class="p-3">Email</th>
-                <th class="p-3">Phone</th>
-                <th class="p-3">Salary</th>
-                <th class="p-3">Status</th>
-                <th class="p-3">Created</th>
-                <th class="p-3">Actions</th>
+<div class="overflow-x-auto border border-gray-300 rounded-2xl pt-2">
+    <table class="w-full border-collapse text-left">
+        <thead>
+            <tr class="text-gray-400">
+                <th class="font-normal pb-2 pl-4">Name</th>
+                <th class="font-normal pb-2">Role</th>
+                <th class="font-normal pb-2">Email</th>
+                <th class="font-normal pb-2">Phone</th>
+                <th class="font-normal pb-2">Salary</th>
+                <th class="font-normal pb-2">Status</th>
+                <th class="font-normal pb-2">Created</th>
+                <th class="font-normal pb-2 pr-4 text-right">Actions</th>
             </tr>
         </thead>
 
-        <tbody>
+        <tbody class="divide-y divide-gray-300 border-t border-gray-300">
             {% for staff in staff_records %}
-            <tr class="border-t border-gray-200">
-                <td class="p-3">{{ staff.fullname }}</td>
-                <td class="p-3">{{ staff.role }}</td>
-                <td class="p-3">{{ staff.email }}</td>
-                <td class="p-3">{{ staff.phone_no or '-' }}</td>
-                <td class="p-3">
+            <tr class="group relative hover:bg-gray-50 transition-colors">
+                <td class="py-4 pl-4 text-sm font-medium text-gray-900">{{ staff.fullname }}</td>
+                <td class="py-4 text-sm text-gray-600">{{ staff.role }}</td>
+                <td class="py-4 text-sm text-gray-600">{{ staff.email }}</td>
+                <td class="py-4 text-sm text-gray-600">{{ staff.phone_no or '-' }}</td>
+                <td class="py-4 text-sm text-gray-600">
                     ₱{{ '%.2f'|format(staff.monthly_salary) }}
                 </td>
-                <td class="p-3">
-                    {{ 'Active' if staff.is_active else 'Inactive' }}
+                <td class="py-4 text-sm">
+                    {% if staff.is_active %}
+                        <span class="inline-flex items-center gap-1.5 text-accent">
+                            <span class="inline-block w-2 h-2 rounded-full bg-accent"></span>
+                            Active
+                        </span>
+                    {% else %}
+                        <span class="inline-flex items-center gap-1.5 text-gray-500">
+                            <span class="inline-block w-2 h-2 rounded-full bg-gray-400"></span>
+                            Inactive
+                        </span>
+                    {% endif %}
                 </td>
-                <td class="p-3">{{ staff.created_at }}</td>
+                <td class="py-4 text-sm text-gray-600">{{ staff.created_at }}</td>
 
-                <td class="p-3 whitespace-nowrap">
+                <td class="py-4 pr-4 text-right whitespace-nowrap">
                     <button type="button"
                             onclick="document.getElementById('viewStaff{{ staff.id }}').showModal()"
-                            class="underline cursor-pointer mr-3">
+                            class="underline cursor-pointer mr-3 text-sm text-gray-600 hover:text-gray-900">
                         View
                     </button>
 
                     <button type="button"
                             onclick="document.getElementById('editStaff{{ staff.id }}').showModal()"
-                            class="underline cursor-pointer">
+                            class="underline cursor-pointer text-sm text-gray-600 hover:text-gray-900">
                         Edit
                     </button>
 
@@ -92,7 +98,7 @@
                         <button
                             type="submit"
                             onclick="return confirm('Deactivate this staff member? The record will be kept in the database.')"
-                            class="text-red-600 underline cursor-pointer ml-3">
+                            class="text-red-600 underline cursor-pointer ml-3 text-sm hover:text-red-800">
                             Deactivate
                         </button>
                     </form>
@@ -102,7 +108,7 @@
             </tr>
             {% else %}
             <tr>
-                <td colspan="8" class="p-6 text-center text-gray-500">
+                <td colspan="8" class="py-8 text-center text-sm text-gray-400">
                     No staff records found.
                 </td>
             </tr>

@@ -4,134 +4,119 @@
 {% block body %}
 
 <!-- PAGE HEADER -->
-<div class="flex flex-wrap justify-between items-center gap-3 mb-6">
-
-    <h1 class="text-xl font-semibold">
-        Scheduled Classes
-    </h1>
-
-    <div class="flex items-center gap-2">
+<div class="pb-4 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex flex-wrap items-center gap-3">
         {% if filter_mode == 'room1b' %}
         <a href="{{ url_for('classes.list_classes', filter='all') }}"
-           class="border rounded-xl px-4 py-2">
+           class="h-10 inline-flex items-center hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors">
             Show All
         </a>
+        <span class="text-sm text-gray-500">Showing Room 1B classes lasting over 1 hour with capacity greater than 15.</span>
         {% else %}
         <a href="{{ url_for('classes.list_classes', filter='room1b') }}"
-           class="border rounded-xl px-4 py-2">
+           class="h-10 inline-flex items-center hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors">
             Filter Room 1B
         </a>
         {% endif %}
+    </div>
 
+    <!-- Number of Results & Add Button -->
+    <div class="flex items-center gap-4">
+        <span class="text-sm text-gray-500">{{ class_records|length }} results</span>
         <button
             type="button"
             onclick="document.getElementById('createClassModal').showModal()"
-            class="bg-accent text-white rounded-xl px-4 py-2 cursor-pointer">
-            + Add Class
+            class="h-10 inline-flex items-center px-4 py-2 mr-1 cursor-pointer rounded-2xl border border-gray-300 bg-gray-50 hover:bg-gray-100 transition-colors text-sm">
+            + Add New Class
         </button>
     </div>
 </div>
 
-<!-- FILTER DETAILS -->
-{% if filter_mode == 'room1b' %}
-<p class="text-sm text-gray-500 mb-4">
-    Classes in Room 1B lasting more than one hour,
-    with capacity greater than 15.
-</p>
-{% endif %}
-
 <!-- CLASSES TABLE -->
-<div class="overflow-x-auto border border-gray-300 rounded-xl">
-
-    <table class="w-full text-left text-sm">
-
-        <thead class="bg-gray-50">
-            <tr>
-                <th class="p-3">Class</th>
-                <th class="p-3">Trainer</th>
-                <th class="p-3">Fee</th>
-                <th class="p-3">Capacity</th>
-                <th class="p-3">Room</th>
-                <th class="p-3">Starts At</th>
-                <th class="p-3">Ends At</th>
-                <th class="p-3">Status</th>
-                <th class="p-3">Actions</th>
+<div class="overflow-x-auto border border-gray-300 rounded-2xl pt-2">
+    <table class="w-full border-collapse text-left">
+        <thead>
+            <tr class="text-gray-400">
+                <th class="font-normal pb-2 pl-4">Class</th>
+                <th class="font-normal pb-2">Trainer</th>
+                <th class="font-normal pb-2">Fee</th>
+                <th class="font-normal pb-2">Capacity</th>
+                <th class="font-normal pb-2">Room</th>
+                <th class="font-normal pb-2">Starts At</th>
+                <th class="font-normal pb-2">Ends At</th>
+                <th class="font-normal pb-2">Status</th>
+                <th class="font-normal pb-2 pr-4 text-right">Actions</th>
             </tr>
         </thead>
-
         
-        <tbody>
+        <tbody class="divide-y divide-gray-300 border-t border-gray-300">
             {% for item in class_records %}
-            <tr class="border-t border-gray-200">
-
-                <td class="p-3">{{ item.title }}</td>
-
-                <td class="p-3">{{ item.trainer_name }}</td>
-
-                <td class="p-3">
+            <tr class="group relative hover:bg-gray-50 transition-colors">
+                <td class="py-4 pl-4 text-sm font-medium text-gray-900">{{ item.title }}</td>
+                <td class="py-4 text-sm text-gray-600">{{ item.trainer_name }}</td>
+                <td class="py-4 text-sm text-gray-600">
                     ₱{{ '%.2f'|format(item.fee) }}
                 </td>
-
-                <td class="p-3">{{ item.capacity }}</td>
-
-                <td class="p-3">{{ item.room_number }}</td>
-
-                <td class="p-3">{{ item.starts_at }}</td>
-
-                <td class="p-3">{{ item.ends_at }}</td>
-
-                <td class="p-3">
-                    {{ 'Active' if item.is_active else 'Inactive' }}
+                <td class="py-4 text-sm text-gray-600">{{ item.capacity }}</td>
+                <td class="py-4 text-sm text-gray-600">{{ item.room_number }}</td>
+                <td class="py-4 text-sm text-gray-600">{{ item.starts_at }}</td>
+                <td class="py-4 text-sm text-gray-600">{{ item.ends_at }}</td>
+                <td class="py-4 text-sm">
+                    {% if item.is_active %}
+                        <span class="inline-flex items-center gap-1.5 text-accent">
+                            <span class="inline-block w-2 h-2 rounded-full bg-accent"></span>
+                            Active
+                        </span>
+                    {% else %}
+                        <span class="inline-flex items-center gap-1.5 text-gray-500">
+                            <span class="inline-block w-2 h-2 rounded-full bg-gray-400"></span>
+                            Inactive
+                        </span>
+                    {% endif %}
                 </td>
 
                 <!-- ACTIONS: ALL INSIDE THE SAME TABLE ROW -->
-                <td class="p-3">
-                    
-                    <div class="flex items-center gap-3 whitespace-nowrap"
-                        style="display: flex; align-items: center; gap: 12px; white-space: nowrap;">
+                <td class="py-4 pr-4 text-right whitespace-nowrap">
+                    <button
+                        type="button"
+                        onclick="document.getElementById('viewClass{{ item.id }}').showModal()"
+                        class="underline cursor-pointer mr-3 text-sm text-gray-600 hover:text-gray-900">
+                        View
+                    </button>
+
+                    <button
+                        type="button"
+                        onclick="document.getElementById('editClass{{ item.id }}').showModal()"
+                        class="underline cursor-pointer text-sm text-gray-600 hover:text-gray-900">
+                        Edit
+                    </button>
+
+                    {% if item.is_active %}
+                    <form
+                        action="{{ url_for('classes.deactivate_class', class_id=item.id) }}"
+                        method="POST"
+                        class="inline"
+                        onsubmit="return confirm('Deactivate this scheduled class? Its record will be preserved.')">
+
+                        <input
+                            type="hidden"
+                            name="filter"
+                            value="{{ filter_mode }}">
 
                         <button
-                            type="button"
-                            onclick="document.getElementById('viewClass{{ item.id }}').showModal()"
-                            class="underline cursor-pointer">
-                            View
+                            type="submit"
+                            class="text-red-600 underline cursor-pointer ml-3 text-sm hover:text-red-800">
+                            Deactivate
                         </button>
-
-                        <button
-                            type="button"
-                            onclick="document.getElementById('editClass{{ item.id }}').showModal()"
-                            class="underline cursor-pointer">
-                            Edit
-                        </button>
-
-                        {% if item.is_active %}
-                        <form
-                            action="{{ url_for('classes.deactivate_class', class_id=item.id) }}"
-                            method="POST"
-                            class="inline"
-                            onsubmit="return confirm('Deactivate this scheduled class? Its record will be preserved.')">
-
-                            <input
-                                type="hidden"
-                                name="filter"
-                                value="{{ filter_mode }}">
-
-                            <button
-                                type="submit"
-                                class="text-red-600 underline cursor-pointer">
-                                Deactivate
-                            </button>
-                        </form>
-                        {% endif %}
-
-                    </div>
+                    </form>
+                    {% endif %}
                 </td>
 
             </tr>
 
             {% else %}
             <tr>
-                <td colspan="9" class="p-6 text-center text-gray-500">
+                <td colspan="9" class="py-8 text-center text-sm text-gray-400">
                     No scheduled classes found.
                 </td>
             </tr>

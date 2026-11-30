@@ -238,6 +238,24 @@
                         </button>
                       </form>
                     {% endif %}
+                    <!-- Record Payment Button -->
+                    {% set remaining = b.fee - b.total_paid %}
+                    {% set suggested_amount = '%.2f'|format(remaining if remaining > 0 else b.fee) %}
+                    <button type="button"
+                            data-booking-id="{{ b.id }}"
+                            data-member-id="{{ b.member_id }}"
+                            data-member-name="{{ b.fullname }}"
+                            data-item-name="{{ b.class_title }}"
+                            data-total-fee="{{ b.fee }}"
+                            data-total-paid="{{ b.total_paid }}"
+                            data-remaining="{{ remaining if remaining > 0 else 0 }}"
+                            data-amount="{{ suggested_amount }}"
+                            onclick="openPaymentModal(this)"
+                            title="Record Payment"
+                            class="px-2.5 py-1 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg inline-flex items-center gap-1 cursor-pointer transition-colors">
+                      <svg class="text-emerald-700" xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/></svg>
+                      <span>Pay</span>
+                    </button>
                     <a href="{{ url_for('bookings.edit_booking', booking_id=b.id) }}"
                        class="px-2.5 py-1 text-xs font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200">
                       Edit
@@ -265,4 +283,31 @@
     {% endif %}
   </section>
 </div>
+
+{% include '/modals/create-payment.html' %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function openPaymentModal(button) {
+    const d = button.dataset;
+
+    document.getElementById('paymentMemberId').value = d.memberId;
+    document.getElementById('paymentSubscriptionId').value = d.subscriptionId || '';
+    document.getElementById('paymentBookingId').value = d.bookingId || '';
+    document.getElementById('paymentRedirectUrl').value = window.location.pathname + window.location.search;
+
+    document.getElementById('paymentMemberName').textContent = d.memberName;
+    document.getElementById('paymentItemTitle').textContent = d.itemName;
+    document.getElementById('paymentTotalFeeText').textContent = `PHP ${Number(d.totalFee).toFixed(2)}`;
+    document.getElementById('paymentAlreadyPaidText').textContent = `PHP ${Number(d.totalPaid).toFixed(2)}`;
+    document.getElementById('paymentRemainingBalanceText').textContent = `PHP ${Number(d.remaining).toFixed(2)}`;
+
+    document.getElementById('paymentAmount').value = d.amount;
+    document.getElementById('paymentReferenceNo').value = '';
+    document.getElementById('paymentMethod').value = 'cash';
+
+    document.getElementById('createPaymentModal').showModal();
+  }
+</script>
 {% endblock %}

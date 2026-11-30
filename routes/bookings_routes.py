@@ -103,7 +103,12 @@ def _fetch_list_context(selected_id=None):
                            FROM bookings b2
                            WHERE b2.class_id = c.id
                              AND b2.status IN ('Pending', 'Confirmed', 'Attended')
-                       ) AS class_enrolled_count
+                       ) AS class_enrolled_count,
+                       COALESCE((
+                           SELECT SUM(p.amount)
+                           FROM payments p
+                           WHERE p.booking_id = b.id AND p.is_refunded = FALSE
+                       ), 0) AS total_paid
                 FROM bookings b
                 JOIN members m ON b.member_id = m.id
                 JOIN classes c ON b.class_id = c.id
@@ -141,7 +146,12 @@ def _fetch_list_context(selected_id=None):
                            c.ends_at,
                            c.capacity,
                            c.fee,
-                           s.fullname AS trainer_name
+                           s.fullname AS trainer_name,
+                           COALESCE((
+                               SELECT SUM(p.amount)
+                               FROM payments p
+                               WHERE p.booking_id = b.id AND p.is_refunded = FALSE
+                           ), 0) AS total_paid
                     FROM bookings b
                     JOIN members m ON b.member_id = m.id
                     JOIN classes c ON b.class_id = c.id
