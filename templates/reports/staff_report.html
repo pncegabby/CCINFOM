@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+
+{% block head %}
+{% endblock %}
+
+{% block body %}
+<!-- Header Bar -->
+<div class="pb-4 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex flex-wrap items-center gap-3">
+        <!-- Month & Year Selector -->
+        <form method="GET" action="{{ url_for('staff_report.list_staff_report') }}" class="flex items-center gap-3">
+            <label class="flex items-center gap-2 border border-gray-300 rounded-full px-4 py-2 hover:bg-gray-50 transition-colors cursor-pointer h-10">
+                <span class="text-sm text-gray-400">Period</span>
+                <input
+                    type="month"
+                    name="period"
+                    value="{{ period }}"
+                    onchange="this.form.submit()"
+                    class="text-sm text-gray-700 bg-transparent cursor-pointer focus:outline-none focus:ring-0"
+                >
+            </label>
+            <noscript>
+                <button type="submit" class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors inline-flex items-center h-10">
+                    Filter
+                </button>
+            </noscript>
+        </form>
+
+        <span class="text-sm text-gray-500">Staff &amp; scheduled classes for {{ month_title }}</span>
+    </div>
+
+    <!-- Summary Counts -->
+    <div class="flex flex-wrap items-center gap-4 text-sm text-gray-500">
+        <span><strong class="font-medium text-gray-900">{{ trainers_with_classes }}</strong> trainers with classes</span>
+        <span>&bull;</span>
+        <span><strong class="font-medium text-gray-900">{{ total_classes_scheduled }}</strong> total classes scheduled</span>
+        <span>&bull;</span>
+        <span>{{ staff_list|length }} staff</span>
+    </div>
+</div>
+
+<!-- Staff Report Table -->
+<div class="overflow-x-auto border border-gray-300 rounded-2xl pt-2">
+    <table class="w-full border-collapse text-left">
+        <thead>
+            <tr class="text-gray-400">
+                <th class="font-normal pb-2 pl-4">Full Name</th>
+                <th class="font-normal pb-2">Role</th>
+                <th class="font-normal pb-2">Email</th>
+                <th class="font-normal pb-2">Phone Number</th>
+                <th class="font-normal pb-2">Status</th>
+                <th class="font-normal pb-2 pr-4">Scheduled Classes ({{ month_title }})</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-300 border-t border-gray-300">
+            {% for s in staff_list %}
+            <tr class="group relative hover:bg-gray-50 transition-colors">
+                <td class="py-4 pl-4 text-sm font-medium text-gray-900">{{ s.fullname }}</td>
+                <td class="text-sm text-gray-600">{{ s.role }}</td>
+                <td class="text-sm text-gray-600">{{ s.email }}</td>
+                <td class="text-sm text-gray-600">{{ s.phone_no }}</td>
+                <td class="text-sm">
+                    {% if s.is_active %}
+                        <span class="inline-flex items-center gap-1.5 text-accent">
+                            <span class="inline-block w-2 h-2 rounded-full bg-accent"></span>
+                            Active
+                        </span>
+                    {% else %}
+                        <span class="inline-flex items-center gap-1.5 text-gray-500">
+                            <span class="inline-block w-2 h-2 rounded-full bg-gray-400"></span>
+                            Inactive
+                        </span>
+                    {% endif %}
+                </td>
+                <td class="py-4 pr-4 text-sm font-medium text-gray-900">
+                    {{ s.scheduled_classes_count }}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" class="py-8 text-center text-sm text-gray-400">No staff records found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
