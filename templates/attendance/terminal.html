@@ -176,6 +176,7 @@
                     <form action="{{ url_for('attendance.check_out', attendance_id=s.id) }}" method="POST">
                       <input type="hidden" name="next" value="terminal">
                       <button type="submit"
+                              style="background-color: #dc2626; color: #ffffff;"
                               class="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 cursor-pointer">
                         Check Out
                       </button>
