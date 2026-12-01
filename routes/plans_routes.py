@@ -12,6 +12,13 @@ order_clauses = {
 }
 
 
+def _redirect_with_filters(default_filter='report'):
+    """Redirect back to the plans list preserving active filter and sort parameters."""
+    filter_mode = request.form.get('filter') or default_filter
+    sort_mode = request.form.get('sort') or 'created_at'
+    return redirect(url_for('plans.list_plans', filter=filter_mode, sort=sort_mode))
+
+
 def _parse_plan_form():
     """Validate and parse plan form fields; returns (data_dict, error_message)."""
     name = (request.form.get('name') or '').strip()
@@ -90,7 +97,7 @@ def create_plan():
     data, error = _parse_plan_form()
     if error:
         flash(error, 'error')
-        return redirect(url_for('plans.list_plans'))
+        return _redirect_with_filters()
 
     with engine.begin() as connection:
         res = connection.execute(
@@ -107,14 +114,13 @@ def create_plan():
         )
 
     flash('Membership plan created successfully.', 'success')
-    return redirect(url_for('plans.list_plans'))
+    return _redirect_with_filters()
 
 
 @plans_bp.route('/delete', methods=['POST'])
 def delete_plan():
     """Soft-delete (deactivate) a membership plan while keeping its current plan_details row Active."""
     plan_id = request.form.get('id')
-    filter_mode = request.form.get('filter', 'report')
     with engine.begin() as connection:
         connection.execute(
             text("UPDATE membership_plans SET is_active = 0, updated_at = NOW() WHERE id = :id"),
@@ -122,14 +128,13 @@ def delete_plan():
         )
 
     flash('Membership plan deactivated.', 'success')
-    return redirect(url_for('plans.list_plans', filter=filter_mode))
+    return _redirect_with_filters()
 
 
 @plans_bp.route('/reactivate', methods=['POST'])
 def reactivate_plan():
     """Reactivate an inactive membership plan by setting is_active back to 1."""
     plan_id = request.form.get('id')
-    filter_mode = request.form.get('filter', 'all')
     with engine.begin() as connection:
         connection.execute(
             text("UPDATE membership_plans SET is_active = 1, updated_at = NOW() WHERE id = :id"),
@@ -137,19 +142,18 @@ def reactivate_plan():
         )
 
     flash('Membership plan reactivated.', 'success')
-    return redirect(url_for('plans.list_plans', filter=filter_mode))
+    return _redirect_with_filters(default_filter='all')
 
 
 @plans_bp.route('/update', methods=['POST'])
 def update_plan():
     """Update plan metadata in place, and create a new plan_details version if fee or duration changed."""
     plan_id = request.form.get('id')
-    filter_mode = request.form.get('filter', 'report')
 
     data, error = _parse_plan_form()
     if error:
         flash(error, 'error')
-        return redirect(url_for('plans.list_plans', filter=filter_mode))
+        return _redirect_with_filters()
 
     name = data['name']
     description = data['description']
@@ -202,4 +206,4 @@ def update_plan():
             )
 
     flash('Membership plan updated successfully.', 'success')
-    return redirect(url_for('plans.list_plans', filter=filter_mode))
+    return _redirect_with_filters()

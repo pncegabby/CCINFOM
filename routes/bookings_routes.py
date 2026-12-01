@@ -14,6 +14,17 @@ CREATE_STATUSES = ("Pending", "Confirmed")
 ACTIVE_SEAT_STATUSES = ("Pending", "Confirmed", "Attended")
 
 
+def _redirect_with_filters():
+    """Redirect back to the bookings list preserving active search, status, class, and preset filters."""
+    return redirect(url_for(
+        "bookings.list_bookings",
+        q=request.form.get("q") or None,
+        status=request.form.get("filter_status") or None,
+        class_id=request.form.get("filter_class_id") or None,
+        filter=request.form.get("filter") or None,
+    ))
+
+
 def _load_form_options(conn):
     """Fetch Active members and scheduled classes with current seat counts."""
     members = conn.execute(
@@ -319,7 +330,7 @@ def create_booking():
                 f"Created {status} booking for {member['fullname']} in '{cls['title']}'.",
                 "success",
             )
-            return redirect(url_for("bookings.list_bookings"))
+            return _redirect_with_filters()
 
     except IntegrityError:
         flash(
@@ -363,7 +374,7 @@ def edit_booking(booking_id):
 
     if not raw_class_id.isdigit() or new_status not in VALID_STATUSES:
         flash("Invalid class or status selection.", "danger")
-        return redirect(url_for("bookings.edit_booking", booking_id=booking_id))
+        return _redirect_with_filters()
 
     target_class_id = int(raw_class_id)
 
@@ -375,7 +386,7 @@ def edit_booking(booking_id):
             ).mappings().first()
             if not booking:
                 flash("Booking not found.", "danger")
-                return redirect(url_for("bookings.list_bookings"))
+                return _redirect_with_filters()
 
             if new_status in ACTIVE_SEAT_STATUSES:
                 cls = conn.execute(
@@ -389,11 +400,11 @@ def edit_booking(booking_id):
                 ).mappings().first()
                 if not cls:
                     flash("Selected class does not exist.", "danger")
-                    return redirect(url_for("bookings.edit_booking", booking_id=booking_id))
+                    return _redirect_with_filters()
 
                 if not cls["is_active"]:
                     flash("Cannot keep or restore a booking for an inactive class.", "warning")
-                    return redirect(url_for("bookings.edit_booking", booking_id=booking_id))
+                    return _redirect_with_filters()
 
                 duplicate = conn.execute(
                     text("""
@@ -416,7 +427,7 @@ def edit_booking(booking_id):
                         f"Member already has another active booking in '{cls['title']}'.",
                         "warning",
                     )
-                    return redirect(url_for("bookings.edit_booking", booking_id=booking_id))
+                    return _redirect_with_filters()
 
                 other_row = conn.execute(
                     text("""
@@ -434,7 +445,7 @@ def edit_booking(booking_id):
                         f"'{cls['title']}' is at full capacity ({other_enrolled}/{cls['capacity']}).",
                         "danger",
                     )
-                    return redirect(url_for("bookings.edit_booking", booking_id=booking_id))
+                    return _redirect_with_filters()
 
             conn.execute(
                 text("""
@@ -450,11 +461,11 @@ def edit_booking(booking_id):
                 },
             )
             flash(f"Booking #{booking_id} updated to '{new_status}'.", "success")
-            return redirect(url_for("bookings.list_bookings"))
+            return _redirect_with_filters()
 
     except IntegrityError:
         flash("Update blocked due to duplicate active booking constraint.", "warning")
-        return redirect(url_for("bookings.edit_booking", booking_id=booking_id))
+        return _redirect_with_filters()
 
 
 @bookings_bp.route("/<int:booking_id>/attend", methods=["POST"])
@@ -488,7 +499,7 @@ def mark_attended(booking_id):
                 "success",
             )
 
-    return redirect(url_for("bookings.list_bookings"))
+    return _redirect_with_filters()
 
 
 @bookings_bp.route("/<int:booking_id>/cancel", methods=["POST"])
@@ -525,4 +536,4 @@ def cancel_booking(booking_id):
                 "success",
             )
 
-    return redirect(url_for("bookings.list_bookings"))
+    return _redirect_with_filters()

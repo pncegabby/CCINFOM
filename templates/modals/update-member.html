@@ -7,6 +7,7 @@
     <form action="{{ url_for('members.update_member') }}" method="POST" class="border-t border-gray-300 p-4 space-y-4 flex flex-col">
         <input type="hidden" id="updateMemberId" name="id">
         <input type="hidden" id="updateMemberFilter" name="filter">
+        <input type="hidden" name="sort" value="{{ sort }}">
 
         <!--Full name-->
         <div class="flex flex-col space-y-2">
@@ -32,24 +33,8 @@
             <input id="updateMemberPhone" type="text" onfocusout="this.value = this.value.trim()" name="phone_no" maxlength="20" required class="rounded-xl p-4 border border-gray-300" placeholder="Type here">
         </div>
 
-        <!--Status and Buttons-->
-        <div class="flex justify-between items-center pt-2">
-            <!--Status Selector-->
-            <div 
-                onclick="this.querySelector('select').showPicker()" 
-                class="cursor-pointer border border-gray-300 justify-center flex py-2 px-4 rounded-full bg-white hover:bg-gray-50 transition-colors"
-            >
-                <select
-                    id="updateMemberStatus"
-                    name="member_status"
-                    class="cursor-pointer focus:outline-none focus:ring-0"
-                >
-                    <option value="Active">Active</option>
-                    <option value="Inactive">Inactive</option>
-                </select>
-            </div>
-
-            <!--Buttons-->
+        <!--Buttons-->
+        <div class="flex justify-end items-center pt-2">
             <div class="flex items-end justify-end space-x-2">
                 <button 
                     type="button"

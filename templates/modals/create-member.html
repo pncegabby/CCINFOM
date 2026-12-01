@@ -5,6 +5,8 @@
     </div>
     <!--Main part-->
     <form action="{{ url_for('members.create_member') }}" method="POST" class="border-t border-gray-300 p-4 space-y-4 flex flex-col">
+        <input type="hidden" name="filter" value="{{ filter }}">
+        <input type="hidden" name="sort" value="{{ sort }}">
         <!--Full name-->
         <div class="flex flex-col space-y-2">
             <label class="text-sm">

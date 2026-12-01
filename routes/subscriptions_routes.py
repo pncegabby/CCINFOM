@@ -38,8 +38,8 @@ Making any update should immediately update the updated_at value to whatever tim
 @subscriptions_bp.route('/')
 def list_subscriptions():
     """
-    List of members' names and contact details whose subscriptions are expiring within a given Month and Year,
-    including the total count of expiring subscriptions for that period.
+    List member subscriptions with support for showing all records, filtering by start_date range,
+    or defaulting to fully paid subscriptions created within the past 30 days.
     """
     date_from = request.args.get('date_from') or None
     date_to = request.args.get('date_to') or None
@@ -142,13 +142,13 @@ def create_subscription():
 
     if status not in VALID_STATUSES:
         flash("Invalid subscription status.", "error")
-        return redirect(url_for('subscriptions.list_subscriptions'))
+        return _redirect_with_filters()
 
     try:
         start_date_val = datetime.strptime(start_date_str, "%Y-%m-%d").date()
     except ValueError:
         flash("Invalid start date.", "error")
-        return redirect(url_for('subscriptions.list_subscriptions'))
+        return _redirect_with_filters()
 
     try:
         with engine.begin() as connection:
@@ -164,7 +164,7 @@ def create_subscription():
 
             if not detail_row:
                 flash("Selected membership plan was not found or is inactive.", "error")
-                return redirect(url_for('subscriptions.list_subscriptions'))
+                return _redirect_with_filters()
 
             end_date_val = start_date_val + timedelta(days=detail_row.duration_days)
 
@@ -184,7 +184,7 @@ def create_subscription():
 
                 if existing_active:
                     flash("This member already has an active subscription.", "error")
-                    return redirect(url_for('subscriptions.list_subscriptions'))
+                    return _redirect_with_filters()
 
             connection.execute(text("""
                 INSERT INTO membership_subscriptions (member_id, plan_detail_id, status, start_date, end_date)
@@ -201,9 +201,123 @@ def create_subscription():
             sync_member_status(connection, member_id)
     except IntegrityError:
         flash("Could not create subscription. Please verify the selected member and plan.", "error")
-        return redirect(url_for('subscriptions.list_subscriptions'))
+        return _redirect_with_filters()
 
-    return redirect(url_for('subscriptions.list_subscriptions'))
+    return _redirect_with_filters()
+
+
+@subscriptions_bp.route('/update', methods=['POST'])
+def update_subscription():
+    """
+    Update an existing subscription's status and/or start_date while enforcing:
+    - Valid status ('Active', 'Cancelled', 'Expired') and valid YYYY-MM-DD start_date
+    - Auto-recomputed end_date = start_date + plan_details.duration_days
+    - Cannot set status to 'Active' if end_date < today
+    - Cannot set status to 'Active' if the member already has another Active subscription
+    - Cannot reactivate a subscription that has a refunded payment
+    - Synchronizes members.member_status via sync_member_status()
+    """
+    raw_id = (request.form.get('id') or '').strip()
+    new_status = (request.form.get('status') or '').strip()
+    start_date_str = (request.form.get('start_date') or '').strip()
+
+    if not raw_id.isdigit():
+        flash("Invalid subscription identifier.", "error")
+        return _redirect_with_filters()
+
+    if new_status not in VALID_STATUSES:
+        flash("Invalid subscription status.", "error")
+        return _redirect_with_filters()
+
+    try:
+        start_date_val = datetime.strptime(start_date_str, "%Y-%m-%d").date()
+    except ValueError:
+        flash("Invalid start date.", "error")
+        return _redirect_with_filters()
+
+    sub_id = int(raw_id)
+
+    try:
+        with engine.begin() as connection:
+            sub_row = connection.execute(
+                text("""
+                    SELECT ms.id, ms.member_id, ms.status, pd.duration_days
+                    FROM membership_subscriptions ms
+                    JOIN plan_details pd ON pd.id = ms.plan_detail_id
+                    WHERE ms.id = :id
+                """),
+                {'id': sub_id}
+            ).fetchone()
+
+            if not sub_row:
+                flash("Subscription record not found.", "error")
+                return _redirect_with_filters()
+
+            end_date_val = start_date_val + timedelta(days=sub_row.duration_days)
+
+            if new_status == 'Active':
+                if end_date_val < date.today():
+                    flash(
+                        "Cannot set subscription to Active because its end date is in the past.",
+                        "error"
+                    )
+                    return _redirect_with_filters()
+
+                has_refund = connection.execute(
+                    text("""
+                        SELECT 1
+                        FROM payments
+                        WHERE subscription_id = :id AND is_refunded = TRUE
+                        LIMIT 1
+                    """),
+                    {'id': sub_id}
+                ).fetchone()
+                if has_refund:
+                    flash(
+                        "Cannot reactivate a subscription that has a refunded payment.",
+                        "error"
+                    )
+                    return _redirect_with_filters()
+
+                existing_active = connection.execute(
+                    text("""
+                        SELECT id
+                        FROM membership_subscriptions
+                        WHERE member_id = :member_id
+                          AND id <> :id
+                          AND status = 'Active'
+                          AND end_date >= CURDATE()
+                        LIMIT 1
+                    """),
+                    {'member_id': sub_row.member_id, 'id': sub_id}
+                ).fetchone()
+                if existing_active:
+                    flash("This member already has another active subscription.", "error")
+                    return _redirect_with_filters()
+
+            connection.execute(
+                text("""
+                    UPDATE membership_subscriptions
+                    SET status = :status,
+                        start_date = :start_date,
+                        end_date = :end_date,
+                        updated_at = NOW()
+                    WHERE id = :id
+                """),
+                {
+                    'status': new_status,
+                    'start_date': start_date_val,
+                    'end_date': end_date_val,
+                    'id': sub_id
+                }
+            )
+
+            sync_member_status(connection, sub_row.member_id)
+            flash("Subscription updated successfully.", "success")
+    except IntegrityError:
+        flash("Could not update subscription due to a database constraint.", "error")
+
+    return _redirect_with_filters()
 
 
 @subscriptions_bp.route('/delete', methods=['POST'])

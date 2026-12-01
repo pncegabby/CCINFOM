@@ -1,0 +1,62 @@
+<dialog id="updateSubscriptionModal" class="bg-white p-4 rounded-4xl m-auto w-full max-w-lg">
+    <!--Title-->
+    <div class="text-start p-4 text-2xl">
+        Update Subscription
+    </div>
+    <!--Main part-->
+    <form action="{{ url_for('subscriptions.update_subscription') }}" method="POST" class="border-t border-gray-300 p-4 space-y-4 flex flex-col">
+        <input type="hidden" id="updateSubscriptionId" name="id">
+        <input type="hidden" name="filter" value="{{ filter or '' }}">
+        <input type="hidden" name="date_from" value="{{ date_from or '' }}">
+        <input type="hidden" name="date_to" value="{{ date_to or '' }}">
+
+        <!--Read-only Summary-->
+        <div class="bg-gray-50 border border-gray-200 rounded-2xl p-4 space-y-1 text-sm">
+            <div class="text-gray-600">
+                Member: <strong id="updateSubscriptionMember" class="text-gray-900"></strong>
+            </div>
+            <div class="text-gray-600">
+                Plan: <strong id="updateSubscriptionPlan" class="text-gray-900"></strong>
+            </div>
+        </div>
+
+        <div class="flex flex-row space-x-2">
+            <!--Start Date-->
+            <div class="flex flex-col space-y-2 flex-1">
+                <label for="updateSubscriptionStartDate" class="text-sm">Start Date <span class="text-xs text-red-500">*</span></label>
+                <input type="date" id="updateSubscriptionStartDate" name="start_date" required class="rounded-xl p-4 border border-gray-300">
+            </div>
+
+            <!--Status-->
+            <div class="flex flex-col space-y-2 flex-1">
+                <label for="updateSubscriptionStatus" class="text-sm">Status <span class="text-xs text-red-500">*</span></label>
+                <select id="updateSubscriptionStatus" name="status" required class="rounded-xl p-4 border border-gray-300 bg-white">
+                    <option value="Active">Active</option>
+                    <option value="Cancelled">Cancelled</option>
+                    <option value="Expired">Expired</option>
+                </select>
+            </div>
+        </div>
+
+        <p class="text-xs text-gray-500">
+            End date is automatically recalculated from the plan duration based on the start date.
+        </p>
+
+        <!--Buttons-->
+        <div class="flex items-end justify-end space-x-2 pt-2">
+            <button
+                type="button"
+                onclick="document.getElementById('updateSubscriptionModal').close()"
+                class="border border-gray-300 cursor-pointer rounded-full px-4 p-2 transition-colors bg-white hover:bg-gray-100"
+            >
+                Cancel
+            </button>
+            <button
+                type="submit"
+                class="rounded-full px-4 p-2 bg-accent hover:bg-accent-hover transition-colors text-white cursor-pointer"
+            >
+                Update Subscription
+            </button>
+        </div>
+    </form>
+</dialog>

@@ -3,6 +3,7 @@ from datetime import date
 from flask import Blueprint, render_template, request
 from sqlalchemy import text
 from db.db_connection import engine
+from db.member_sync import expire_overdue_subscriptions
 
 subscriptions_report_bp = Blueprint(
     'subscriptions_report',
@@ -57,7 +58,8 @@ def list_subscriptions_report():
         ORDER BY ms.end_date ASC, m.fullname ASC
     """)
 
-    with engine.connect() as connection:
+    with engine.begin() as connection:
+        expire_overdue_subscriptions(connection)
         subscriptions = connection.execute(query, {
             'start_date': start_date,
             'next_month': next_month

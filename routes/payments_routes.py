@@ -270,19 +270,65 @@ def create_payment():
         with engine.begin() as connection:
             if subscription_id is not None:
                 owner = connection.execute(
-                    text("SELECT member_id FROM membership_subscriptions WHERE id = :id"),
+                    text("""
+                        SELECT ms.member_id, ms.status, pd.fee
+                        FROM membership_subscriptions ms
+                        JOIN plan_details pd ON pd.id = ms.plan_detail_id
+                        WHERE ms.id = :id
+                    """),
                     {'id': subscription_id}
                 ).fetchone()
                 if not owner or owner.member_id != member_id:
                     flash("Selected subscription does not belong to the specified member.", "error")
                     return redirect(redirect_target)
+                if owner.status == 'Cancelled':
+                    flash("Cannot record payment for a cancelled subscription.", "error")
+                    return redirect(redirect_target)
+                total_paid = connection.execute(
+                    text("""
+                        SELECT COALESCE(SUM(amount), 0) AS total_paid
+                        FROM payments
+                        WHERE subscription_id = :id AND is_refunded = FALSE
+                    """),
+                    {'id': subscription_id}
+                ).scalar() or Decimal('0')
+                remaining = Decimal(owner.fee) - Decimal(total_paid)
+                if amount > remaining:
+                    flash(
+                        f"Payment exceeds remaining balance (PHP {max(remaining, Decimal('0')):.2f}).",
+                        "error"
+                    )
+                    return redirect(redirect_target)
             else:
                 owner = connection.execute(
-                    text("SELECT member_id FROM bookings WHERE id = :id"),
+                    text("""
+                        SELECT b.member_id, b.status, c.fee
+                        FROM bookings b
+                        JOIN classes c ON c.id = b.class_id
+                        WHERE b.id = :id
+                    """),
                     {'id': booking_id}
                 ).fetchone()
                 if not owner or owner.member_id != member_id:
                     flash("Selected booking does not belong to the specified member.", "error")
+                    return redirect(redirect_target)
+                if owner.status == 'Canceled':
+                    flash("Cannot record payment for a canceled booking.", "error")
+                    return redirect(redirect_target)
+                total_paid = connection.execute(
+                    text("""
+                        SELECT COALESCE(SUM(amount), 0) AS total_paid
+                        FROM payments
+                        WHERE booking_id = :id AND is_refunded = FALSE
+                    """),
+                    {'id': booking_id}
+                ).scalar() or Decimal('0')
+                remaining = Decimal(owner.fee) - Decimal(total_paid)
+                if amount > remaining:
+                    flash(
+                        f"Payment exceeds remaining balance (PHP {max(remaining, Decimal('0')):.2f}).",
+                        "error"
+                    )
                     return redirect(redirect_target)
 
             query = text("""

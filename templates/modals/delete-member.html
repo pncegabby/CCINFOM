@@ -15,6 +15,7 @@
     <form action="{{ url_for('members.delete_member') }}" method="POST" class="flex justify-end space-x-2">
         <input type="hidden" name="id" id="deleteMemberId">
         <input type="hidden" name="filter" id="deleteMemberFilter">
+        <input type="hidden" name="sort" value="{{ sort }}">
         <button 
             type="button" 
             onclick="document.getElementById('deleteMemberModal').close()" 

@@ -7,6 +7,7 @@
     <form action="{{ url_for('plans.update_plan')}}" method="POST" class="border-t border-gray-300 p-4 space-y-4 flex flex-col">
         <input type="hidden" id="updatePlanId" name="id">
         <input type="hidden" id="updatePlanFilter" name="filter">
+        <input type="hidden" name="sort" value="{{ sort }}">
         
         <!--Plan name-->
         <div class="flex flex-col space-y-2">

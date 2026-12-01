@@ -3,6 +3,7 @@ from datetime import date
 from flask import Blueprint, render_template, request
 from sqlalchemy import text
 from db.db_connection import engine
+from db.member_sync import expire_overdue_subscriptions
 
 members_report_bp = Blueprint(
     'members_report',
@@ -20,8 +21,9 @@ def list_members_report():
     Business Rules:
     - Target: Total number of 'new active members' with their total check-ins for a given Month and Year.
     - 'New': Member's created_at is within the past 30 days (or within 30 days of the report month).
-    - 'Active': There exists a corresponding subscription record with start_date <= [Month End]
-      and end_date >= [Month Start] that has been paid / active (status in ('Active', 'Paid') or has unrefunded payment).
+    - 'Active': There exists a corresponding non-cancelled subscription record with start_date <= [Month End]
+      and end_date >= [Month Start] that has been paid in full (sum of unrefunded payments >= plan fee),
+      allowing historical months to include subscriptions that have since expired.
     - 'Check-Ins': Total count of attendance check-ins recorded for each qualifying member within the given Month and Year.
 
     Query parameters:
@@ -70,12 +72,11 @@ def list_members_report():
             ON a.member_id = m.id
            AND a.check_in_time >= :month_start
            AND a.check_in_time < :next_month
-        WHERE m.member_status = 'Active'
-          AND m.created_at >= DATE_SUB(:month_end, INTERVAL 30 DAY)
+        WHERE m.created_at >= DATE_SUB(:month_end, INTERVAL 30 DAY)
           AND m.created_at < :next_month
           AND ms.start_date <= :month_end
           AND ms.end_date >= :month_start
-          AND ms.status = 'Active'
+          AND ms.status != 'Cancelled'
           AND COALESCE((
               SELECT SUM(p.amount)
               FROM payments p
@@ -86,7 +87,8 @@ def list_members_report():
         ORDER BY m.created_at DESC, m.fullname ASC
     """)
 
-    with engine.connect() as connection:
+    with engine.begin() as connection:
+        expire_overdue_subscriptions(connection)
         members_list = connection.execute(query, {
             'month_start': month_start,
             'month_end': month_end,

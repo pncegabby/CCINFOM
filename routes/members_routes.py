@@ -11,6 +11,13 @@ order_clauses = {
     'fullname': 'fullname ASC'
 }
 
+
+def _redirect_with_filters():
+    """Redirect back to the members list preserving active filter and sort parameters."""
+    filter_mode = request.form.get('filter') or 'active_30d'
+    sort_mode = request.form.get('sort') or 'created_at'
+    return redirect(url_for('members.list_members', filter=filter_mode, sort=sort_mode))
+
 @members_bp.route('/')
 def list_members():
     with engine.begin() as connection:
@@ -60,54 +67,62 @@ def create_member():
             })
     except IntegrityError:
         flash(f"A member with email '{email}' already exists. Please use a unique email.", "error")
-        return redirect(url_for('members.list_members'))
+        return _redirect_with_filters()
 
-    return redirect(url_for('members.list_members'))
+    return _redirect_with_filters()
 
 @members_bp.route('/update', methods=['POST'])
 def update_member():
+    """Update a member's profile details; member_status is managed automatically by sync_member_status."""
     id = request.form.get('id')
     fullname = request.form.get('fullname')
     email = request.form.get('email')
     phone_no = request.form.get('phone_no')
-    member_status = request.form.get('member_status')
-    filter_mode = request.form.get('filter', 'active_30d')
 
     try:
         with engine.begin() as connection:
             query = text("""
                 UPDATE members
                 SET fullname = :fullname, email = :email, phone_no = :phone_no, 
-                    member_status = :member_status, updated_at = NOW()
+                    updated_at = NOW()
                 WHERE id = :id
             """)
             connection.execute(query, {
                 'fullname': fullname,
                 'email': email,
                 'phone_no': phone_no,
-                'member_status': member_status,
                 'id': id
             })
     except IntegrityError:
         flash(f"Failed to update. Email '{email}' is already in use by another member.", "error")
-        return redirect(url_for('members.list_members', filter=filter_mode))
+        return _redirect_with_filters()
 
-    return redirect(url_for('members.list_members', filter=filter_mode))
+    return _redirect_with_filters()
 
 @members_bp.route('/delete', methods=['POST'])
 def delete_member():
+    """Soft-delete a member by setting member_status to 'Inactive' and cancelling any Active subscriptions."""
     id = request.form.get('id')
-    filter_mode = request.form.get('filter', 'active_30d')
 
     with engine.begin() as connection:
-        query = text("""
-            UPDATE members 
-            SET member_status = 'Inactive', updated_at = NOW() 
-            WHERE id = :id
-        """)
-        connection.execute(query, {'id': id})
+        connection.execute(
+            text("""
+                UPDATE membership_subscriptions
+                SET status = 'Cancelled', updated_at = NOW()
+                WHERE member_id = :id AND status = 'Active'
+            """),
+            {'id': id}
+        )
+        connection.execute(
+            text("""
+                UPDATE members 
+                SET member_status = 'Inactive', updated_at = NOW() 
+                WHERE id = :id
+            """),
+            {'id': id}
+        )
 
-    return redirect(url_for('members.list_members', filter=filter_mode))
+    return _redirect_with_filters()
 
 
 

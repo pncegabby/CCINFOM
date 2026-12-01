@@ -8,9 +8,17 @@
     <p class="border-t border-gray-300 py-4">Are you sure you want to delete <span id="deletePlanName" class="font-bold"></span>?</p>
     
     <!--Delete Button-->
-    <form action="{{ url_for('plans.delete_plan') }}" method="POST" class="flex justify-end">
+    <form action="{{ url_for('plans.delete_plan') }}" method="POST" class="flex justify-end gap-2">
         <input type="hidden" name="id" id="deletePlanId">
         <input type="hidden" name="filter" id="deletePlanFilter">
+        <input type="hidden" name="sort" value="{{ sort }}">
+        <button
+            type="button"
+            onclick="document.getElementById('deletePlanModal').close()"
+            class="border border-gray-300 cursor-pointer rounded-full px-4 py-2 transition-colors bg-white hover:bg-gray-100"
+        >
+            Cancel
+        </button>
         <button type="submit" class="transition-colors bg-red-600 hover:bg-red-700 text-white rounded-full cursor-pointer py-2 px-4">
             Deactivate
         </button>

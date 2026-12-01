@@ -134,11 +134,15 @@
 
         {% set current = nav_map.get(request.endpoint, ('App', 'Page')) %}
 
-        <div class="border-b-2 border-gray-200 p-6 sticky top-0 bg-white">
+        <div class="border-b-2 border-gray-200 p-6 sticky top-0 z-10 bg-white">
             <span class="text-sm text-gray-400 mr-4">{{ current[0] }}</span>
             <span class="text-sm text-gray-400 mr-4">/</span>
             {% if subpage %}
-                <a href="{{ url_for('attendance.terminal') }}" class="text-sm text-gray-400 hover:text-gray-700 mr-4">{{ current[1] }}</a>
+                {% if subpage_url %}
+                    <a href="{{ subpage_url }}" class="text-sm text-gray-400 hover:text-gray-700 mr-4">{{ current[1] }}</a>
+                {% else %}
+                    <span class="text-sm text-gray-400 mr-4">{{ current[1] }}</span>
+                {% endif %}
                 <span class="text-sm text-gray-400 mr-4">/</span>
                 <span class="text-sm">{{ subpage }}</span>
             {% else %}

@@ -52,7 +52,8 @@
                 <th class="font-normal pb-2">Phone Number</th>
                 <th class="font-normal pb-2">Status</th>
                 <th class="font-normal pb-2">Created At</th>
-                <th class="font-normal pb-2 pr-16">Updated At</th>
+                <th class="font-normal pb-2">Updated At</th>
+                <th class="font-normal pb-2 pr-4 w-20"></th>
             </tr>
         </thead>
         <tbody class="divide-y divide-gray-300 border-t border-gray-300">
@@ -86,14 +87,14 @@
                 </td>
                 <td class="text-sm text-gray-500">{{ member.created_at }}</td>
                 <td class="text-sm text-gray-500">{{ member.updated_at }}</td>
-                <td onclick="event.stopPropagation()" class="absolute space-x-2 right-6 top-4 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
+                <td onclick="event.stopPropagation()" class="py-4 pr-4 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center space-x-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
                     <!--Edit Button-->
                     <button 
                         data-id="{{ member.id }}"
                         data-fullname="{{ member.fullname }}"
                         data-email="{{ member.email }}"
                         data-phone="{{ member.phone_no }}"
-                        data-status="{{ member.member_status }}"
                         data-filter="{{ filter }}"
                         onclick="openUpdateModal(this)"
                         class="cursor-pointer"
@@ -101,6 +102,7 @@
                     >
                         <svg class="text-gray-500 hover:text-gray-900 transition-colors" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil preview-icon"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
                     </button>
+                    {% if member.member_status == 'Active' %}
                     <!--Delete / Deactivate Button-->
                     <button 
                         data-id="{{ member.id }}"
@@ -112,11 +114,13 @@
                     >
                         <svg class="text-gray-500 hover:text-red-600 transition-colors" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash preview-icon"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                     </button>
+                    {% endif %}
+                    </div>
                 </td>
             </tr>
             {% else %}
             <tr>
-                <td colspan="6" class="py-8 text-center text-sm text-gray-400">No members found.</td>
+                <td colspan="7" class="py-8 text-center text-sm text-gray-400">No members found.</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -143,14 +147,12 @@
         const fullname = button.dataset.fullname;
         const email = button.dataset.email;
         const phone = button.dataset.phone;
-        const status = button.dataset.status;
         const filter = button.dataset.filter;
 
         document.getElementById('updateMemberId').value = id;
         document.getElementById('updateMemberFullname').value = fullname;
         document.getElementById('updateMemberEmail').value = email;
         document.getElementById('updateMemberPhone').value = phone;
-        document.getElementById('updateMemberStatus').value = status;
         document.getElementById('updateMemberFilter').value = filter;
 
         document.getElementById('updateMemberModal').showModal();

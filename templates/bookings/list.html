@@ -77,6 +77,10 @@
         <button type="button" onclick="document.getElementById('createBookingModal').close()" class="text-gray-400 hover:text-gray-700 cursor-pointer">&times;</button>
     </div>
     <form method="POST" action="{{ url_for('bookings.create_booking') }}" class="space-y-4 pt-4">
+        <input type="hidden" name="q" value="{{ filters.q or '' }}">
+        <input type="hidden" name="filter_status" value="{{ filters.status or '' }}">
+        <input type="hidden" name="filter_class_id" value="{{ filters.class_id or '' }}">
+        <input type="hidden" name="filter" value="{{ filters.filter or '' }}">
         <div>
             <label for="create_member_id" class="block text-sm text-gray-600 mb-1">Active Member</label>
             <select id="create_member_id" name="member_id" required class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white">
@@ -124,6 +128,10 @@
         <button type="button" onclick="document.getElementById('updateBookingModal').close()" class="text-gray-400 hover:text-gray-700 cursor-pointer">&times;</button>
     </div>
     <form id="updateBookingForm" method="POST" action="" class="space-y-4 pt-4">
+        <input type="hidden" name="q" value="{{ filters.q or '' }}">
+        <input type="hidden" name="filter_status" value="{{ filters.status or '' }}">
+        <input type="hidden" name="filter_class_id" value="{{ filters.class_id or '' }}">
+        <input type="hidden" name="filter" value="{{ filters.filter or '' }}">
         <div class="text-sm text-gray-600">
             Member: <strong id="updateBookingMember" class="text-gray-900"></strong>
         </div>
@@ -203,7 +211,8 @@
         </thead>
         <tbody class="divide-y divide-gray-300 border-t border-gray-300">
             {% for b in bookings %}
-            <tr class="group relative hover:bg-gray-50 transition-colors">
+            <tr onclick="window.location.href='{{ url_for('bookings.view_booking', booking_id=b.id) }}'"
+                class="group relative hover:bg-gray-50 transition-colors cursor-pointer">
                 <td class="py-4 pl-4 text-sm font-medium text-gray-900">{{ b.fullname }}</td>
                 <td class="text-sm text-gray-600">{{ b.class_title }}</td>
                 <td class="text-sm text-gray-600">{{ b.room_number }}</td>
@@ -227,11 +236,12 @@
                         </span>
                     {% endif %}
                 </td>
-                <td class="py-4 pr-4 text-right whitespace-nowrap">
+                <td onclick="event.stopPropagation()" class="py-4 pr-4 text-right whitespace-nowrap">
                     <div class="inline-flex items-center space-x-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
                         <!-- Record Payment Button -->
                         {% set remaining = b.fee - b.total_paid %}
-                        {% set suggested_amount = '%.2f'|format(remaining if remaining > 0 else b.fee) %}
+                        {% if b.status != 'Canceled' and remaining > 0 %}
+                        {% set suggested_amount = '%.2f'|format(remaining) %}
                         <button
                             type="button"
                             data-booking-id="{{ b.id }}"
@@ -240,7 +250,7 @@
                             data-item-name="{{ b.class_title }}"
                             data-total-fee="{{ b.fee }}"
                             data-total-paid="{{ b.total_paid }}"
-                            data-remaining="{{ remaining if remaining > 0 else 0 }}"
+                            data-remaining="{{ remaining }}"
                             data-amount="{{ suggested_amount }}"
                             onclick="openPaymentModal(this)"
                             class="cursor-pointer"
@@ -248,10 +258,15 @@
                         >
                             <svg class="text-gray-500 hover:text-green-600 transition-colors" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/></svg>
                         </button>
+                        {% endif %}
 
                         <!-- Mark Attended Button -->
                         {% if b.status in ['Pending', 'Confirmed'] %}
                         <form action="{{ url_for('bookings.mark_attended', booking_id=b.id) }}" method="POST" class="inline">
+                            <input type="hidden" name="q" value="{{ filters.q or '' }}">
+                            <input type="hidden" name="filter_status" value="{{ filters.status or '' }}">
+                            <input type="hidden" name="filter_class_id" value="{{ filters.class_id or '' }}">
+                            <input type="hidden" name="filter" value="{{ filters.filter or '' }}">
                             <button type="submit" class="cursor-pointer text-gray-500 hover:text-gray-900 transition-colors" title="Mark Attended">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                             </button>
@@ -275,6 +290,10 @@
                         <!-- Cancel / Soft Delete Button -->
                         {% if b.status != 'Canceled' %}
                         <form action="{{ url_for('bookings.cancel_booking', booking_id=b.id) }}" method="POST" class="inline" onsubmit="return confirm('Cancel booking #{{ b.id }}?');">
+                            <input type="hidden" name="q" value="{{ filters.q or '' }}">
+                            <input type="hidden" name="filter_status" value="{{ filters.status or '' }}">
+                            <input type="hidden" name="filter_class_id" value="{{ filters.class_id or '' }}">
+                            <input type="hidden" name="filter" value="{{ filters.filter or '' }}">
                             <button type="submit" class="cursor-pointer" title="Cancel Booking">
                                 <svg class="text-gray-500 hover:text-red-600 transition-colors" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                             </button>

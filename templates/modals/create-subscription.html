@@ -5,6 +5,9 @@
     </div>
     <!--Main part-->
     <form action="{{ url_for('subscriptions.create_subscription') }}" method="POST" class="border-t border-gray-300 p-4 space-y-4 flex flex-col">
+        <input type="hidden" name="filter" value="{{ filter or '' }}">
+        <input type="hidden" name="date_from" value="{{ date_from or '' }}">
+        <input type="hidden" name="date_to" value="{{ date_to or '' }}">
         <!--Member-->
         <div class="flex flex-col space-y-2">
             <label class="text-sm">Member <span class="text-xs text-red-500">*</span></label>

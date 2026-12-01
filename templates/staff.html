@@ -41,7 +41,8 @@
                 <th class="font-normal pb-2">Phone</th>
                 <th class="font-normal pb-2">Salary</th>
                 <th class="font-normal pb-2">Status</th>
-                <th class="font-normal pb-2 pr-16">Created</th>
+                <th class="font-normal pb-2">Created</th>
+                <th class="font-normal pb-2 pr-4 w-20"></th>
             </tr>
         </thead>
 
@@ -71,7 +72,8 @@
                 </td>
                 <td class="py-4 text-sm text-gray-600">{{ staff.created_at }}</td>
 
-                <td onclick="event.stopPropagation()" class="absolute space-x-2 right-6 top-4 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
+                <td onclick="event.stopPropagation()" class="py-4 pr-4 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center space-x-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
                     <button type="button"
                             onclick="document.getElementById('editStaff{{ staff.id }}').showModal()"
                             class="cursor-pointer"
@@ -99,11 +101,12 @@
                         </button>
                     </form>
                     {% endif %}
+                    </div>
                 </td>
             </tr>
             {% else %}
             <tr>
-                <td colspan="7" class="py-8 text-center text-sm text-gray-400">
+                <td colspan="8" class="py-8 text-center text-sm text-gray-400">
                     No staff records found.
                 </td>
             </tr>

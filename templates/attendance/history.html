@@ -6,6 +6,17 @@
 {% block body %}
 <!-- Header -->
 <div class="pb-4 flex flex-wrap items-center justify-between gap-4">
+    {% if filters.view == 'avg_30d' %}
+    <div class="flex flex-wrap items-center gap-3">
+        <a
+            href="{{ url_for('attendance.history') }}"
+            class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors"
+        >
+            Show Visit Logs
+        </a>
+        <span class="text-sm text-gray-500">Showing unique members per day for the past 30 days (divided by 30)</span>
+    </div>
+    {% else %}
     <form method="GET" action="{{ url_for('attendance.history') }}" class="flex flex-wrap items-center gap-3">
         <!-- Date From -->
         <label class="flex items-center gap-2 border border-gray-300 rounded-full px-4 py-2 hover:bg-gray-50 transition-colors cursor-pointer">
@@ -59,22 +70,14 @@
         </a>
 
         <!-- Toggle 30-Day Daily Avg View -->
-        {% if filters.view == 'avg_30d' %}
-            <a
-                href="{{ url_for('attendance.history') }}"
-                class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors"
-            >
-                Show Visit Logs
-            </a>
-        {% else %}
-            <a
-                href="{{ url_for('attendance.history', view='avg_30d') }}"
-                class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors"
-            >
-                30-Day Daily Avg
-            </a>
-        {% endif %}
+        <a
+            href="{{ url_for('attendance.history', view='avg_30d') }}"
+            class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors"
+        >
+            30-Day Daily Avg
+        </a>
     </form>
+    {% endif %}
 
     <!-- Results & Terminal Link -->
     <div class="flex items-center gap-4">
@@ -163,7 +166,8 @@
             </thead>
             <tbody class="divide-y divide-gray-300 border-t border-gray-300">
                 {% for r in records %}
-                <tr class="group relative hover:bg-gray-50 transition-colors">
+                <tr onclick="window.location.href='{{ url_for('attendance.view_record', attendance_id=r.id) }}'"
+                    class="group relative hover:bg-gray-50 transition-colors cursor-pointer">
                     <td class="py-4 pl-4 text-sm font-medium text-gray-900">{{ r.fullname }}</td>
                     <td class="text-sm text-gray-600">{{ r.email }}</td>
                     <td class="text-sm text-gray-600">{{ r.check_in_time.strftime('%b %d, %Y %I:%M %p') }}</td>
@@ -188,7 +192,7 @@
                             </span>
                         {% endif %}
                     </td>
-                    <td class="py-4 pr-4 text-right whitespace-nowrap">
+                    <td onclick="event.stopPropagation()" class="py-4 pr-4 text-right whitespace-nowrap">
                         <div class="inline-flex items-center space-x-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
                             {% if not r.check_out_time %}
                             <form action="{{ url_for('attendance.check_out', attendance_id=r.id) }}" method="POST" class="inline">

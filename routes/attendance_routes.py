@@ -221,6 +221,15 @@ def check_in():
     return redirect(url_for("attendance.terminal"))
 
 
+def _redirect_after_checkout(next_view, attendance_id):
+    """Redirect to the originating attendance view after a check-out attempt."""
+    if next_view == "history":
+        return redirect(url_for("attendance.history"))
+    if next_view == "view":
+        return redirect(url_for("attendance.view_record", attendance_id=attendance_id))
+    return redirect(url_for("attendance.terminal"))
+
+
 @attendance_bp.route("/check-out/<int:attendance_id>", methods=["POST"])
 def check_out(attendance_id):
     """Update an existing attendance record to stamp check_out_time (> check_in_time)."""
@@ -232,9 +241,7 @@ def check_out(attendance_id):
         custom_check_out = _parse_datetime_local(raw_check_out)
         if custom_check_out is None:
             flash("Invalid check-out date/time format.", "error")
-            if next_view == "detail":
-                return redirect(url_for("attendance.view_record", attendance_id=attendance_id))
-            return redirect(url_for("attendance.history"))
+            return _redirect_after_checkout(next_view, attendance_id)
 
     with engine.begin() as conn:
         session = conn.execute(
@@ -261,9 +268,7 @@ def check_out(attendance_id):
                         "Check-out time must be strictly later than check-in time.",
                         "error",
                     )
-                    if next_view == "detail":
-                        return redirect(url_for("attendance.view_record", attendance_id=attendance_id))
-                    return redirect(url_for("attendance.history"))
+                    return _redirect_after_checkout(next_view, attendance_id)
 
                 conn.execute(
                     text("""
@@ -299,11 +304,7 @@ def check_out(attendance_id):
                 "success",
             )
 
-    if next_view == "history":
-        return redirect(url_for("attendance.history"))
-    if next_view == "detail":
-        return redirect(url_for("attendance.view_record", attendance_id=attendance_id))
-    return redirect(url_for("attendance.terminal"))
+    return _redirect_after_checkout(next_view, attendance_id)
 
 
 @attendance_bp.route("/<int:attendance_id>/delete", methods=["POST"])
@@ -500,6 +501,7 @@ def history():
         section="Customers",
         page="Attendance",
         subpage=subpage,
+        subpage_url=url_for("attendance.terminal"),
         **ctx,
     )
 
@@ -516,5 +518,6 @@ def view_record(attendance_id):
         section="Customers",
         page="Attendance",
         subpage=f"Record #{attendance_id}",
+        subpage_url=url_for("attendance.terminal"),
         **ctx,
     )
