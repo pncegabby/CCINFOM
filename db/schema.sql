@@ -32,7 +32,7 @@ CREATE TABLE membership_plans (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
     description VARCHAR(500) NULL,
-    status ENUM('Active', 'Inactive', 'Archived') DEFAULT 'Active' NOT NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
@@ -84,7 +84,8 @@ CREATE INDEX idx_attendance_member ON member_attendance (member_id);
 CREATE TABLE staff (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     fullname VARCHAR(100) NOT NULL,
-    role ENUM('Trainer', 'Receptionist', 'Manager') NOT NULL,    email VARCHAR(255) NOT NULL,
+    role ENUM('Trainer', 'Receptionist', 'Manager') NOT NULL,
+    email VARCHAR(255) UNIQUE NOT NULL,
     phone_no VARCHAR(20) DEFAULT NULL,
     monthly_salary DECIMAL(10,2) NOT NULL,
     is_active TINYINT(1) NOT NULL DEFAULT 1,
@@ -182,6 +183,7 @@ CREATE TABLE payments (
     payment_method ENUM('cash', 'gcash') NOT NULL,
     is_refunded BOOLEAN DEFAULT FALSE NOT NULL,
     refunded_at TIMESTAMP NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
 
     CONSTRAINT chk_positive_amount

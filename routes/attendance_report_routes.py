@@ -33,11 +33,10 @@ def attendance_report():
             month = int(request.args.get('month', today.month))
             year = int(request.args.get('year', today.year))
 
+        if month not in range(1, 13) or not (1900 <= year <= 2100):
+            raise ValueError
     except (TypeError, ValueError):
-        abort(400, description='Month and year must be valid.')
-
-    if month not in range(1, 13) or not (1900 <= year <= 2100):
-        abort(400, description='Please choose a valid month and year.')
+        year, month = today.year, today.month
 
     start_date = date(year, month, 1)
 

@@ -363,6 +363,25 @@ def _fetch_history_context(selected_id=None):
         conditions.append("DATE(a.check_in_time) >= DATE_SUB(CURDATE(), INTERVAL 29 DAY)")
         conditions.append("DATE(a.check_in_time) <= CURDATE()")
 
+    start_d = None
+    end_d = None
+    try:
+        if date_from:
+            start_d = datetime.strptime(date_from, "%Y-%m-%d").date()
+        if date_to:
+            end_d = datetime.strptime(date_to, "%Y-%m-%d").date()
+    except ValueError:
+        flash("Invalid date format. Please use YYYY-MM-DD.", "error")
+        date_from = ""
+        date_to = ""
+        start_d = None
+        end_d = None
+
+    if start_d and end_d and end_d < start_d:
+        flash("'Date To' must be on or after 'Date From'.", "error")
+        date_from = ""
+        date_to = ""
+
     if date_from:
         conditions.append("DATE(a.check_in_time) >= :date_from")
         params["date_from"] = date_from

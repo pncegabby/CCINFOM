@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from db.db_connection import engine
+from db.member_sync import expire_overdue_subscriptions
 
 members_bp = Blueprint('members', __name__, url_prefix='/members', template_folder='templates')
 
@@ -12,7 +13,8 @@ order_clauses = {
 
 @members_bp.route('/')
 def list_members():
-    with engine.connect() as connection:
+    with engine.begin() as connection:
+        expire_overdue_subscriptions(connection)
         # Default to new members in the past 30 days
         filter_mode = request.args.get('filter', 'active_30d')
         sort_mode = request.args.get('sort', 'created_at')

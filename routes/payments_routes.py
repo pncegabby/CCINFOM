@@ -4,6 +4,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from db.db_connection import engine
+from db.member_sync import sync_member_status
 
 payments_bp = Blueprint('payments', __name__, url_prefix='/payments', template_folder='templates')
 
@@ -159,8 +160,12 @@ def refund_payment():
                 {'id': payment_id}
             )
 
-            # Auto-cancel subscription if refunded
+            # Auto-cancel subscription if refunded and sync member_status
             if payment.subscription_id:
+                sub_row = connection.execute(
+                    text("SELECT member_id FROM membership_subscriptions WHERE id = :sub_id"),
+                    {'sub_id': payment.subscription_id}
+                ).fetchone()
                 connection.execute(
                     text("""
                         UPDATE membership_subscriptions
@@ -170,6 +175,8 @@ def refund_payment():
                     """),
                     {'sub_id': payment.subscription_id}
                 )
+                if sub_row:
+                    sync_member_status(connection, sub_row.member_id)
 
             # Auto-cancel booking if refunded
             if payment.booking_id:
@@ -215,21 +222,31 @@ def delete_payment():
 @payments_bp.route('/create', methods=['POST'])
 def create_payment():
     """Record a new (full or partial) payment for a subscription or class booking."""
-    raw_sub = request.form.get('subscription_id')
-    raw_book = request.form.get('booking_id')
-    subscription_id = int(raw_sub) if raw_sub else None
-    booking_id = int(raw_book) if raw_book else None
-    member_id = int(request.form.get('member_id'))
-    amount_raw = request.form.get('amount')
-    payment_method = (request.form.get('payment_method') or 'cash').strip().lower()
-    raw_reference_no = (request.form.get('reference_no') or '').strip()
-
     raw_redirect = (request.form.get('redirect_url') or '').strip()
     redirect_target = (
         raw_redirect
         if raw_redirect.startswith('/') and not raw_redirect.startswith('//')
         else url_for('payments.list_payments')
     )
+
+    raw_sub = (request.form.get('subscription_id') or '').strip()
+    raw_book = (request.form.get('booking_id') or '').strip()
+    raw_member = (request.form.get('member_id') or '').strip()
+    amount_raw = request.form.get('amount')
+    payment_method = (request.form.get('payment_method') or 'cash').strip().lower()
+    raw_reference_no = (request.form.get('reference_no') or '').strip()
+
+    try:
+        member_id = int(raw_member)
+        subscription_id = int(raw_sub) if raw_sub else None
+        booking_id = int(raw_book) if raw_book else None
+    except (ValueError, TypeError):
+        flash("Invalid member, subscription, or booking identifier.", "error")
+        return redirect(redirect_target)
+
+    if (subscription_id is None) == (booking_id is None):
+        flash("A payment must be linked to either a subscription or a class booking.", "error")
+        return redirect(redirect_target)
 
     if payment_method == 'cash':
         reference_no = None
@@ -251,6 +268,23 @@ def create_payment():
 
     try:
         with engine.begin() as connection:
+            if subscription_id is not None:
+                owner = connection.execute(
+                    text("SELECT member_id FROM membership_subscriptions WHERE id = :id"),
+                    {'id': subscription_id}
+                ).fetchone()
+                if not owner or owner.member_id != member_id:
+                    flash("Selected subscription does not belong to the specified member.", "error")
+                    return redirect(redirect_target)
+            else:
+                owner = connection.execute(
+                    text("SELECT member_id FROM bookings WHERE id = :id"),
+                    {'id': booking_id}
+                ).fetchone()
+                if not owner or owner.member_id != member_id:
+                    flash("Selected booking does not belong to the specified member.", "error")
+                    return redirect(redirect_target)
+
             query = text("""
                 INSERT INTO payments (member_id, subscription_id, booking_id, reference_no, amount, payment_method)
                 VALUES (:member_id, :subscription_id, :booking_id, :reference_no, :amount, :payment_method)

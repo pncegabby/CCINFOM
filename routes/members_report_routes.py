@@ -70,7 +70,8 @@ def list_members_report():
             ON a.member_id = m.id
            AND a.check_in_time >= :month_start
            AND a.check_in_time < :next_month
-        WHERE m.created_at >= DATE_SUB(:month_end, INTERVAL 30 DAY)
+        WHERE m.member_status = 'Active'
+          AND m.created_at >= DATE_SUB(:month_end, INTERVAL 30 DAY)
           AND m.created_at < :next_month
           AND ms.start_date <= :month_end
           AND ms.end_date >= :month_start

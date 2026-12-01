@@ -15,37 +15,37 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- ----------------------------------------------------------------------------
 -- Membership Plans Dummy Seed Data (10 plans)
 -- ----------------------------------------------------------------------------
-INSERT INTO membership_plans (id, name, description, status, created_at)
+INSERT INTO membership_plans (id, name, description, is_active, created_at)
 VALUES 
-    (1,  'Day Pass',                     'Full single-day access to gym floor and locker rooms',               'Active',   '2026-01-10 08:00:00'),
-    (2,  'Weekly Trial Pass',            NULL,                                                                  'Active',   '2026-02-01 09:30:00'),
-    (3,  'Student Monthly Saver',        'Discounted 30-day membership with valid school ID',                  'Active',   '2026-02-15 10:15:00'),
-    (4,  'Off-Peak Monthly',             'Access restricted to 10:00 AM - 4:00 PM on weekdays',                'Active',   '2026-03-01 11:00:00'),
-    (5,  'Quarterly Fitness Pass',       '90-day access with 1 complimentary personal training session',        'Active',   '2026-04-05 08:30:00'),
-    (6,  'Semi-Annual Commitment',       '180-day access with unlimited group fitness classes included',       'Active',   '2026-04-18 13:20:00'),
-    (7,  'Annual VIP All-Access',        '365-day access, sauna privileges, free locker, and 5 PT passes',    'Inactive', '2026-05-01 10:00:00'),
-    (8,  'Corporate Partner Monthly',    NULL,                                                                 'Active',   '2026-05-15 15:30:00'),
-    (9,  'Standard Monthly',             'Full 30-day access to all gym equipment and locker rooms',           'Active',   '2025-01-15 08:00:00'),
-    (10, 'Promo Summer Pass 2025',       'Limited-time promotional package expired last summer',               'Archived', '2025-04-01 09:00:00');
+    (1,  'Day Pass',                     'Full single-day access to gym floor and locker rooms',               TRUE,  NOW() - INTERVAL 300 DAY),
+    (2,  'Weekly Trial Pass',            NULL,                                                                  TRUE,  NOW() - INTERVAL 270 DAY),
+    (3,  'Student Monthly Saver',        'Discounted 30-day membership with valid school ID',                  TRUE,  NOW() - INTERVAL 240 DAY),
+    (4,  'Off-Peak Monthly',             'Access restricted to 10:00 AM - 4:00 PM on weekdays',                TRUE,  NOW() - INTERVAL 210 DAY),
+    (5,  'Quarterly Fitness Pass',       '90-day access with 1 complimentary personal training session',        TRUE,  NOW() - INTERVAL 180 DAY),
+    (6,  'Semi-Annual Commitment',       '180-day access with unlimited group fitness classes included',       TRUE,  NOW() - INTERVAL 150 DAY),
+    (7,  'Annual VIP All-Access',        '365-day access, sauna privileges, free locker, and 5 PT passes',    FALSE, NOW() - INTERVAL 120 DAY),
+    (8,  'Corporate Partner Monthly',    NULL,                                                                 TRUE,  NOW() - INTERVAL 90 DAY),
+    (9,  'Standard Monthly',             'Full 30-day access to all gym equipment and locker rooms',           TRUE,  NOW() - INTERVAL 450 DAY),
+    (10, 'Promo Summer Pass 2025',       'Limited-time promotional package expired last summer',               FALSE, NOW() - INTERVAL 400 DAY);
 
 -- ----------------------------------------------------------------------------
 -- Plan Details Dummy Seed Data (11 detail versions across 10 plans)
 -- ----------------------------------------------------------------------------
 INSERT INTO plan_details (id, plan_id, fee, duration_days, status, created_at)
 VALUES
-    (1,  1,  150.00,   1,   'Active',   '2026-01-10 08:00:00'),
-    (2,  2,  600.00,   7,   'Active',   '2026-02-01 09:30:00'),
-    (3,  3,  1200.50,  30,  'Active',   '2026-02-15 10:15:00'),
-    (4,  4,  1450.00,  30,  'Active',   '2026-03-01 11:00:00'),
-    (5,  5,  4999.00,  90,  'Active',   '2026-04-05 08:30:00'),
-    (6,  6,  8999.00,  180, 'Active',   '2026-04-18 13:20:00'),
-    (7,  7,  15999.00, 365, 'Active',   '2026-05-01 10:00:00'),
-    (8,  8,  1600.00,  30,  'Active',   '2026-05-15 15:30:00'),
+    (1,  1,  150.00,   1,   'Active',   NOW() - INTERVAL 300 DAY),
+    (2,  2,  600.00,   7,   'Active',   NOW() - INTERVAL 270 DAY),
+    (3,  3,  1200.50,  30,  'Active',   NOW() - INTERVAL 240 DAY),
+    (4,  4,  1450.00,  30,  'Active',   NOW() - INTERVAL 210 DAY),
+    (5,  5,  4999.00,  90,  'Active',   NOW() - INTERVAL 180 DAY),
+    (6,  6,  8999.00,  180, 'Active',   NOW() - INTERVAL 150 DAY),
+    (7,  7,  15999.00, 365, 'Active',   NOW() - INTERVAL 120 DAY),
+    (8,  8,  1600.00,  30,  'Active',   NOW() - INTERVAL 90 DAY),
     -- Versioned price history for Standard Monthly (old v1 Inactive, current v2 Active)
-    (9,  9,  1600.00,  30,  'Inactive', '2025-01-15 08:00:00'),
-    (10, 9,  1800.00,  30,  'Active',   '2026-01-01 08:00:00'),
-    -- Current detail row for archived promo plan (kept Active; plan status is Archived)
-    (11, 10, 2500.00,  60,  'Active',   '2025-04-01 09:00:00');
+    (9,  9,  1600.00,  30,  'Inactive', NOW() - INTERVAL 450 DAY),
+    (10, 9,  1800.00,  30,  'Active',   NOW() - INTERVAL 180 DAY),
+    -- Current detail row for inactive promo plan (kept Active; plan is_active is FALSE)
+    (11, 10, 2500.00,  60,  'Active',   NOW() - INTERVAL 400 DAY);
 
 -- ----------------------------------------------------------------------------
 -- Members Dummy Seed Data
@@ -259,9 +259,9 @@ VALUES
     (7,  8,  8,    NULL, 'GCASH-202610-1006', 4999.00, 'gcash', FALSE, NULL, NOW() - INTERVAL 45 DAY),
     -- 8. Paid via CASH, 75 days ago (Dual negative test)
     (8,  9,  9,    NULL, NULL,                8999.00, 'cash',  FALSE, NULL, NOW() - INTERVAL 75 DAY),
-    -- 9. Recent GCash payment for a CLASS BOOKING (booking_id = 1, member_id = 1)
-    (9,  1,  NULL, 1,    'GCASH-202611-1007', 250.00,  'gcash', FALSE, NULL, NOW() - INTERVAL 3 DAY),
-    -- 10. Cash payment for a CLASS BOOKING (booking_id = 2, member_id = 4)
-    (10, 4,  NULL, 2,    NULL,                350.00,  'cash',  FALSE, NULL, NOW() - INTERVAL 7 DAY);
+    -- 9. Recent GCash payment for a CONFIRMED CLASS BOOKING (booking_id = 4, member_id = 2)
+    (9,  2,  NULL, 4,    'GCASH-202611-1007', 250.00,  'gcash', FALSE, NULL, NOW() - INTERVAL 3 DAY),
+    -- 10. Cash payment for a CONFIRMED CLASS BOOKING (booking_id = 5, member_id = 3)
+    (10, 3,  NULL, 5,    NULL,                350.00,  'cash',  FALSE, NULL, NOW() - INTERVAL 4 DAY);
 
 SET FOREIGN_KEY_CHECKS = 1;

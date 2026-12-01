@@ -68,7 +68,6 @@
 </div>
 
 {% include '/modals/create-subscription.html' %}
-{% include '/modals/update-subscription.html' %}
 {% include '/modals/delete-subscription.html' %}
 {% include '/modals/create-payment.html' %}
 {% include '/modals/view-subscription.html' %}
@@ -149,18 +148,6 @@
                     >
                         <svg class="text-gray-500 hover:text-green-600 transition-colors" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/></svg>
                     </button>
-                    <!--Edit Status Button-->
-                    <button
-                        data-id="{{ subscription.id }}"
-                        data-fullname="{{ subscription.fullname }}"
-                        data-plan="{{ subscription.plan }}"
-                        data-status="{{ subscription.status }}"
-                        onclick="openUpdateModal(this)"
-                        class="cursor-pointer"
-                        title="Update Subscription Status"
-                    >
-                        <svg class="text-gray-500 hover:text-gray-900 transition-colors" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
-                    </button>
                     <!--Cancel / Soft Delete Button-->
                     {% if subscription.status == 'Active' %}
                     <button
@@ -199,15 +186,6 @@
         document.getElementById('viewSubCreated').textContent = d.created;
         document.getElementById('viewSubUpdated').textContent = d.updated;
         document.getElementById('viewSubscriptionModal').showModal();
-    }
-
-    function openUpdateModal(button) {
-        document.getElementById('updateSubscriptionId').value = button.dataset.id;
-        document.getElementById('updateSubscriptionMember').textContent = button.dataset.fullname;
-        document.getElementById('updateSubscriptionPlan').textContent = button.dataset.plan;
-        document.getElementById('updateSubscriptionStatus').value = button.dataset.status;
-
-        document.getElementById('updateSubscriptionModal').showModal();
     }
 
     function openDeleteModal(button) {

@@ -6,7 +6,7 @@ from flask import (
     redirect, render_template, request, url_for
 )
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from db.db_connection import engine
 
@@ -114,6 +114,9 @@ def create_staff():
                     (:fullname, :role, :email, :phone_no, :monthly_salary)
             """), values)
 
+    except IntegrityError:
+        flash(f"A staff member with email '{values['email']}' already exists. Please use a unique email.", 'error')
+        return redirect(url_for('staff.list_staff'))
     except SQLAlchemyError:
         current_app.logger.exception('Could not create staff member')
         flash('Database error: staff member was not saved.', 'error')
@@ -160,6 +163,11 @@ def update_staff(staff_id):
                     WHERE id = :id
                 """), values)
 
+    except IntegrityError:
+        flash(f"Failed to update. Email '{values['email']}' is already in use by another staff member.", 'error')
+        return redirect(url_for(
+            'staff.list_staff', filter=filter_mode
+        ))
     except SQLAlchemyError:
         current_app.logger.exception('Could not update staff member')
         flash('Database error: staff changes were not saved.', 'error')

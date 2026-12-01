@@ -58,11 +58,11 @@ def list_plans():
     if filter_mode == 'report':
         query = text(f"""
             SELECT mp.id, mp.name, mp.description, pd.fee, pd.duration_days,
-                   mp.status, mp.created_at, mp.updated_at, pd.id AS detail_id
+                   mp.is_active, mp.created_at, mp.updated_at, pd.id AS detail_id
             FROM membership_plans mp
             JOIN plan_details pd
               ON pd.plan_id = mp.id AND pd.status = 'Active'
-            WHERE mp.status = 'Active'
+            WHERE mp.is_active = TRUE
               AND mp.created_at >= NOW() - INTERVAL 1 YEAR
               AND pd.fee < 2000
             ORDER BY {order_clause}
@@ -70,11 +70,10 @@ def list_plans():
     else:
         query = text(f"""
             SELECT mp.id, mp.name, mp.description, pd.fee, pd.duration_days,
-                   mp.status, mp.created_at, mp.updated_at, pd.id AS detail_id
+                   mp.is_active, mp.created_at, mp.updated_at, pd.id AS detail_id
             FROM membership_plans mp
             JOIN plan_details pd
               ON pd.plan_id = mp.id AND pd.status = 'Active'
-            WHERE mp.status IN ('Active', 'Inactive')
             ORDER BY {order_clause}
         """)
 
@@ -113,31 +112,43 @@ def create_plan():
 
 @plans_bp.route('/delete', methods=['POST'])
 def delete_plan():
-    """Soft-delete (archive) a membership plan while keeping its current plan_details row Active."""
+    """Soft-delete (deactivate) a membership plan while keeping its current plan_details row Active."""
     plan_id = request.form.get('id')
+    filter_mode = request.form.get('filter', 'report')
     with engine.begin() as connection:
         connection.execute(
-            text("UPDATE membership_plans SET status = 'Archived' WHERE id = :id"),
+            text("UPDATE membership_plans SET is_active = 0, updated_at = NOW() WHERE id = :id"),
             {'id': plan_id}
         )
 
-    flash('Membership plan archived.', 'success')
-    return redirect(url_for('plans.list_plans'))
+    flash('Membership plan deactivated.', 'success')
+    return redirect(url_for('plans.list_plans', filter=filter_mode))
+
+
+@plans_bp.route('/reactivate', methods=['POST'])
+def reactivate_plan():
+    """Reactivate an inactive membership plan by setting is_active back to 1."""
+    plan_id = request.form.get('id')
+    filter_mode = request.form.get('filter', 'all')
+    with engine.begin() as connection:
+        connection.execute(
+            text("UPDATE membership_plans SET is_active = 1, updated_at = NOW() WHERE id = :id"),
+            {'id': plan_id}
+        )
+
+    flash('Membership plan reactivated.', 'success')
+    return redirect(url_for('plans.list_plans', filter=filter_mode))
 
 
 @plans_bp.route('/update', methods=['POST'])
 def update_plan():
     """Update plan metadata in place, and create a new plan_details version if fee or duration changed."""
     plan_id = request.form.get('id')
-    status = request.form.get('status')
     filter_mode = request.form.get('filter', 'report')
 
     data, error = _parse_plan_form()
     if error:
         flash(error, 'error')
-        return redirect(url_for('plans.list_plans', filter=filter_mode))
-    if status not in ('Active', 'Inactive', 'Archived'):
-        flash('Invalid plan status.', 'error')
         return redirect(url_for('plans.list_plans', filter=filter_mode))
 
     name = data['name']
@@ -159,10 +170,10 @@ def update_plan():
         connection.execute(
             text("""
                 UPDATE membership_plans
-                SET name = :name, description = :description, status = :status
+                SET name = :name, description = :description
                 WHERE id = :id
             """),
-            {'name': name, 'description': description, 'status': status, 'id': plan_id}
+            {'name': name, 'description': description, 'id': plan_id}
         )
 
         detail_changed = (

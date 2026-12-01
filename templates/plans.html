@@ -63,7 +63,7 @@
                 data-description="{{ plan.description or '-' }}"
                 data-fee="{{ plan.fee }}"
                 data-duration="{{ plan.duration_days }}"
-                data-status="{{ plan.status }}"
+                data-status="{{ 'Active' if plan.is_active else 'Inactive' }}"
                 data-created="{{ plan.created_at }}"
                 data-updated="{{ plan.updated_at }}"
                 onclick="openViewModal(this)"
@@ -74,7 +74,7 @@
                 <td class="text-sm">PHP{{ plan.fee }}</td>
                 <td class="text-sm">{{ plan.duration_days }} Days</td>
                 <td class="text-sm">
-                    {% if plan.status == 'Active' %}
+                    {% if plan.is_active %}
                         <span class="inline-flex items-center gap-1.5 text-accent">
                             <span class="inline-block w-2 h-2 rounded-full bg-accent"></span>
                             Active
@@ -82,7 +82,7 @@
                     {% else %}
                         <span class="inline-flex items-center gap-1.5 text-gray-500">
                             <span class="inline-block w-2 h-2 rounded-full bg-gray-400"></span>
-                            {{ plan.status }}
+                            Inactive
                         </span>
                     {% endif %}
                 </td>
@@ -95,22 +95,39 @@
                         data-description="{{ plan.description or '' }}"
                         data-fee="{{ plan.fee }}"
                         data-duration="{{ plan.duration_days }}"
-                        data-status="{{ plan.status }}"
                         data-filter="{{ filter }}"
                         onclick="openUpdateModal(this)"
                         class="cursor-pointer"
+                        title="Edit Plan"
                     >
                         <svg class="text-gray-500 hover:text-gray-900 transition-colors"  xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil preview-icon"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
                     </button>
-                    <!--Delete Button-->
+                    {% if plan.is_active %}
+                    <!--Deactivate Button-->
                     <button 
                         data-name="{{ plan.name }}"
                         data-id="{{ plan.id }}"
+                        data-filter="{{ filter }}"
                         onclick="openDeleteModal(this)" 
                         class="cursor-pointer"
+                        title="Deactivate Plan"
                     >
-                        <svg class="text-gray-500 hover:text-gray-900 transition-colors" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash preview-icon"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        <svg class="text-gray-500 hover:text-red-600 transition-colors" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash preview-icon"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                     </button>
+                    {% else %}
+                    <!--Reactivate Button-->
+                    <form action="{{ url_for('plans.reactivate_plan') }}" method="POST" class="inline">
+                        <input type="hidden" name="id" value="{{ plan.id }}">
+                        <input type="hidden" name="filter" value="{{ filter }}">
+                        <button 
+                            type="submit"
+                            class="cursor-pointer"
+                            title="Reactivate Plan"
+                        >
+                            <svg class="text-gray-500 hover:text-green-600 transition-colors" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                        </button>
+                    </form>
+                    {% endif %}
                 </td>
             </tr>
             {% endfor %}
@@ -137,9 +154,11 @@
     function openDeleteModal(button) {
         const planId = button.dataset.id;
         const planName = button.dataset.name;
+        const filter = button.dataset.filter;
 
         document.getElementById('deletePlanName').textContent = `"${planName}"`;
         document.getElementById('deletePlanId').value = planId;
+        document.getElementById('deletePlanFilter').value = filter;
 
         document.getElementById('deletePlanModal').showModal();
     }
@@ -150,7 +169,6 @@
         const desc = button.dataset.description;
         const fee = button.dataset.fee;
         const duration = button.dataset.duration;
-        const status = button.dataset.status;
 
         const filter = button.dataset.filter;
 
@@ -159,7 +177,6 @@
         document.getElementById('updatePlanDesc').value = desc;
         document.getElementById('updatePlanFee').value = fee;
         document.getElementById('updatePlanDuration').value = duration;
-        document.getElementById('updatePlanStatus').value = status;
         document.getElementById('updatePlanFilter').value = filter;
         document.getElementById('updatePlanModal').showModal();
     }

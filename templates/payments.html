@@ -9,7 +9,17 @@
 <div class="pb-4 flex flex-wrap items-center justify-between gap-4">
     <form method="GET" action="{{ url_for('payments.list_payments') }}" class="flex flex-wrap items-center gap-3">
         <input type="hidden" name="filter" value="all">
-        <input type="hidden" name="sort" value="{{ sort }}">
+
+        <!-- Sort Dropdown -->
+        <select
+            name="sort"
+            onchange="this.form.submit()"
+            class="border border-gray-300 rounded-full px-4 py-2 text-sm text-gray-700 bg-transparent hover:bg-gray-50 cursor-pointer focus:outline-none h-10"
+        >
+            <option value="created_at" {% if sort == 'created_at' %}selected{% endif %}>Paid At</option>
+            <option value="amount" {% if sort == 'amount' %}selected{% endif %}>Amount</option>
+            <option value="member_name" {% if sort == 'member_name' %}selected{% endif %}>Member Name</option>
+        </select>
 
         <!-- Member Filter -->
         <select
@@ -125,7 +135,7 @@
                 class="group relative hover:bg-gray-50 transition-colors cursor-pointer"
             >
                 <td class="py-4 pl-4 text-sm">{{ payment.member_name }}</td>
-                <td class="py-4 pl-4 text-sm">{{ payment.item_name }}</td>
+                <td class="py-4 text-sm">{{ payment.item_name }}</td>
                 <td class="text-sm">{{ payment.item_type }}</td>
                 <td class="text-sm">PHP{{ payment.amount }}</td>
                 <td class="text-sm">{{ payment.reference_no or '-' }}</td>

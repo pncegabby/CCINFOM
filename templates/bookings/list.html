@@ -131,8 +131,12 @@
             <label for="update_class_id" class="block text-sm text-gray-600 mb-1">Scheduled Class</label>
             <select id="update_class_id" name="class_id" required class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white">
                 {% for cls in classes %}
-                <option value="{{ cls.id }}">
-                    {{ cls.title }} (Room {{ cls.room_number }} | {{ cls.starts_at.strftime('%b %d, %I:%M %p') }})
+                {% set is_full = cls.enrolled_count >= cls.capacity %}
+                <option value="{{ cls.id }}"
+                        data-unavailable="{{ '1' if (not cls.is_active or is_full) else '0' }}"
+                        {% if not cls.is_active or is_full %}disabled{% endif %}>
+                    {{ cls.title }} (Room {{ cls.room_number }} | {{ cls.starts_at.strftime('%b %d, %I:%M %p') }} | {{ cls.enrolled_count }}/{{ cls.capacity }} seats)
+                    {% if not cls.is_active %}[INACTIVE]{% elif is_full %}[FULL]{% endif %}
                 </option>
                 {% endfor %}
             </select>
@@ -156,6 +160,32 @@
         </div>
     </form>
 </dialog>
+
+{% if selected_booking %}
+<div class="mb-4 p-5 border border-gray-300 rounded-2xl bg-gray-50">
+    <div class="flex items-center justify-between pb-3 mb-3 border-b border-gray-200">
+        <h3 class="text-base font-semibold text-gray-900">Booking #{{ selected_booking.id }} Details</h3>
+        <a href="{{ url_for('bookings.list_bookings') }}" class="text-sm text-gray-500 hover:text-gray-900">Close &times;</a>
+    </div>
+    <dl class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+        <div>
+            <dt class="text-gray-400">Member</dt>
+            <dd class="font-medium text-gray-900">{{ selected_booking.fullname }}</dd>
+            <dd class="text-gray-500 text-xs">{{ selected_booking.email }} &bull; {{ selected_booking.phone_no }}</dd>
+        </div>
+        <div>
+            <dt class="text-gray-400">Class</dt>
+            <dd class="font-medium text-gray-900">{{ selected_booking.class_title }} (Room {{ selected_booking.room_number }})</dd>
+            <dd class="text-gray-500 text-xs">{{ selected_booking.starts_at.strftime('%b %d, %Y %I:%M %p') }} &bull; Trainer: {{ selected_booking.trainer_name }}</dd>
+        </div>
+        <div>
+            <dt class="text-gray-400">Status &amp; Payment</dt>
+            <dd class="font-medium text-gray-900">{{ selected_booking.status }}</dd>
+            <dd class="text-gray-500 text-xs">Fee: PHP {{ '%.2f'|format(selected_booking.fee) }} (Paid: PHP {{ '%.2f'|format(selected_booking.total_paid) }})</dd>
+        </div>
+    </dl>
+</div>
+{% endif %}
 
 <!-- Bookings Table -->
 <div class="overflow-x-auto border border-gray-300 rounded-2xl pt-2">
@@ -266,9 +296,13 @@
 {% block scripts %}
 <script>
     function openUpdateBookingModal(button) {
+        const classSelect = document.getElementById('update_class_id');
+        Array.from(classSelect.options).forEach((opt) => {
+            opt.disabled = opt.dataset.unavailable === '1' && opt.value !== button.dataset.classId;
+        });
         document.getElementById('updateBookingForm').action = button.dataset.action;
         document.getElementById('updateBookingMember').textContent = button.dataset.fullname;
-        document.getElementById('update_class_id').value = button.dataset.classId;
+        classSelect.value = button.dataset.classId;
         document.getElementById('update_status').value = button.dataset.status;
 
         document.getElementById('updateBookingModal').showModal();

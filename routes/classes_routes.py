@@ -257,6 +257,20 @@ def update_class(class_id):
                 flash('Scheduled class not found.', 'error')
                 return return_to_list()
 
+            enrolled_row = connection.execute(text("""
+                SELECT COUNT(*) AS active_count
+                FROM bookings
+                WHERE class_id = :id
+                  AND status IN ('Pending', 'Confirmed', 'Attended')
+            """), {'id': class_id}).first()
+            active_count = enrolled_row.active_count if enrolled_row else 0
+            if capacity < active_count:
+                flash(
+                    f'Capacity cannot be lower than the {active_count} active booking(s) already enrolled.',
+                    'error'
+                )
+                return return_to_list()
+
             connection.execute(text("""
                 UPDATE classes
                 SET title = :title,

@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from db.db_connection import engine
+from db.member_sync import expire_overdue_subscriptions, sync_member_status
 from datetime import datetime, date, timedelta
 
 subscriptions_bp = Blueprint('subscriptions', __name__, url_prefix='/subscriptions', template_folder='templates')
@@ -79,7 +80,7 @@ def list_subscriptions():
             flash("'Date To' must be on or after 'Date From'.", "error")
             return redirect(url_for('subscriptions.list_subscriptions'))
 
-        conditions = ["ms.status = 'Active'"]
+        conditions = []
         if date_from:
             conditions.append("ms.start_date >= :date_from")
             params['date_from'] = date_from
@@ -87,8 +88,8 @@ def list_subscriptions():
             conditions.append("ms.start_date <= :date_to")
             params['date_to'] = date_to
 
-        where_clause = " AND ".join(conditions)
-        query = text(f"{base_select} WHERE {where_clause} ORDER BY ms.created_at DESC")
+        where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+        query = text(f"{base_select} {where_clause} ORDER BY ms.created_at DESC")
     else:
         query = text(f"""
             {base_select}
@@ -102,12 +103,8 @@ def list_subscriptions():
         """)
 
     with engine.begin() as connection:
-        # Automatically mark past-due active subscriptions as Expired
-        connection.execute(text("""
-            UPDATE membership_subscriptions
-            SET status = 'Expired', updated_at = NOW()
-            WHERE status = 'Active' AND end_date < CURDATE()
-        """))
+        # Automatically mark past-due active subscriptions as Expired and sync member statuses
+        expire_overdue_subscriptions(connection)
 
         subscriptions = connection.execute(query, params).fetchall()
         members = connection.execute(text("""
@@ -119,7 +116,7 @@ def list_subscriptions():
             SELECT pd.id AS plan_detail_id, mp.name, pd.duration_days, pd.fee
             FROM membership_plans mp
             JOIN plan_details pd ON pd.plan_id = mp.id AND pd.status = 'Active'
-            WHERE mp.status = 'Active'
+            WHERE mp.is_active = 1
             ORDER BY mp.name ASC
         """)).fetchall()
 
@@ -160,7 +157,7 @@ def create_subscription():
                     SELECT pd.duration_days
                     FROM plan_details pd
                     JOIN membership_plans mp ON mp.id = pd.plan_id
-                    WHERE pd.id = :plan_detail_id AND pd.status = 'Active' AND mp.status = 'Active'
+                    WHERE pd.id = :plan_detail_id AND pd.status = 'Active' AND mp.is_active = 1
                 """),
                 {'plan_detail_id': plan_detail_id}
             ).fetchone()
@@ -200,13 +197,8 @@ def create_subscription():
                 'end_date': end_date_val
             })
 
-            # Activate inactive members when they receive an Active subscription
-            if status == 'Active':
-                connection.execute(text("""
-                    UPDATE members
-                    SET member_status = 'Active', updated_at = NOW()
-                    WHERE id = :member_id AND member_status = 'Inactive'
-                """), {'member_id': member_id})
+            # Sync member_status after creating subscription
+            sync_member_status(connection, member_id)
     except IntegrityError:
         flash("Could not create subscription. Please verify the selected member and plan.", "error")
         return redirect(url_for('subscriptions.list_subscriptions'))
@@ -214,34 +206,21 @@ def create_subscription():
     return redirect(url_for('subscriptions.list_subscriptions'))
 
 
-@subscriptions_bp.route('/update', methods=['POST'])
-def update_subscription():
-    sub_id = request.form.get('id')
-    status = request.form.get('status')
-
-    if status not in VALID_STATUSES:
-        flash("Invalid subscription status.", "error")
-        return _redirect_with_filters()
-
-    with engine.begin() as connection:
-        connection.execute(text("""
-            UPDATE membership_subscriptions
-            SET status = :status, updated_at = NOW()
-            WHERE id = :id
-        """), {'status': status, 'id': sub_id})
-
-    return _redirect_with_filters()
-
-
 @subscriptions_bp.route('/delete', methods=['POST'])
 def delete_subscription():
     sub_id = request.form.get('id')
 
     with engine.begin() as connection:
-        connection.execute(text("""
-            UPDATE membership_subscriptions
-            SET status = 'Cancelled', updated_at = NOW()
-            WHERE id = :id
-        """), {'id': sub_id})
+        sub_row = connection.execute(
+            text("SELECT member_id FROM membership_subscriptions WHERE id = :id"),
+            {'id': sub_id}
+        ).fetchone()
+        if sub_row:
+            connection.execute(text("""
+                UPDATE membership_subscriptions
+                SET status = 'Cancelled', updated_at = NOW()
+                WHERE id = :id
+            """), {'id': sub_id})
+            sync_member_status(connection, sub_row.member_id)
 
     return _redirect_with_filters()
