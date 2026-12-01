@@ -41,22 +41,36 @@
 {% include '/modals/create-plan.html' %}
 {% include '/modals/delete-plan.html' %}
 {% include '/modals/update-plan.html' %}
+{% include '/modals/view-plan.html' %}
 
 <div class="overflow-x-auto border border-gray-300 rounded-2xl pt-2">
     <table class="w-full border-collapse text-left">
         <thead class="">
             <tr class="text-gray-400">
                 <th class="font-normal pb-2 pl-4">Membership Plan Title</th>
+                <th class="font-normal pb-2">Description</th>
                 <th class="font-normal pb-2">Fee</th>
                 <th class="font-normal pb-2">Duration (Days)</th>
                 <th class="font-normal pb-2">Status</th>
-                <th class="font-normal pb-2">Updated At</th>
+                <th class="font-normal pb-2 pr-20">Updated At</th>
             </tr>
         </thead>
         <tbody class="divide-y divide-gray-300 border-t border-gray-300">
             {% for plan in plans %}
-            <tr class="group relative hover:bg-gray-50 transition-colors">
+            <tr
+                data-id="{{ plan.id }}"
+                data-name="{{ plan.name }}"
+                data-description="{{ plan.description or '-' }}"
+                data-fee="{{ plan.fee }}"
+                data-duration="{{ plan.duration_days }}"
+                data-status="{{ plan.status }}"
+                data-created="{{ plan.created_at }}"
+                data-updated="{{ plan.updated_at }}"
+                onclick="openViewModal(this)"
+                class="group relative hover:bg-gray-50 transition-colors cursor-pointer"
+            >
                 <td class="py-4 pl-4 text-sm">{{ plan.name }}</td>
+                <td class="text-sm text-gray-600 max-w-xs truncate pr-4">{{ plan.description or '-' }}</td>
                 <td class="text-sm">PHP{{ plan.fee }}</td>
                 <td class="text-sm">{{ plan.duration_days }} Days</td>
                 <td class="text-sm">
@@ -68,12 +82,12 @@
                     {% else %}
                         <span class="inline-flex items-center gap-1.5 text-gray-500">
                             <span class="inline-block w-2 h-2 rounded-full bg-gray-400"></span>
-                            Inactive
+                            {{ plan.status }}
                         </span>
                     {% endif %}
                 </td>
                 <td class="text-sm">{{ plan.updated_at }}</td>
-                <td class=" absolute space-x-2 right-6 top-4 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
+                <td onclick="event.stopPropagation()" class=" absolute space-x-2 right-6 top-4 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
                     <!--Edit Button-->
                     <button 
                         data-id="{{ plan.id }}"
@@ -107,6 +121,19 @@
 
 {% block scripts %}
 <script>
+    function openViewModal(button) {
+        const d = button.dataset;
+        document.getElementById('viewPlanId').textContent = d.id;
+        document.getElementById('viewPlanName').textContent = d.name;
+        document.getElementById('viewPlanDesc').textContent = d.description;
+        document.getElementById('viewPlanFee').textContent = `PHP${d.fee}`;
+        document.getElementById('viewPlanDuration').textContent = `${d.duration} Days`;
+        document.getElementById('viewPlanStatus').textContent = d.status;
+        document.getElementById('viewPlanCreated').textContent = d.created;
+        document.getElementById('viewPlanUpdated').textContent = d.updated;
+        document.getElementById('viewPlanModal').showModal();
+    }
+
     function openDeleteModal(button) {
         const planId = button.dataset.id;
         const planName = button.dataset.name;

@@ -58,7 +58,7 @@ def list_plans():
     if filter_mode == 'report':
         query = text(f"""
             SELECT mp.id, mp.name, mp.description, pd.fee, pd.duration_days,
-                   mp.status, mp.updated_at, pd.id AS detail_id
+                   mp.status, mp.created_at, mp.updated_at, pd.id AS detail_id
             FROM membership_plans mp
             JOIN plan_details pd
               ON pd.plan_id = mp.id AND pd.status = 'Active'
@@ -70,7 +70,7 @@ def list_plans():
     else:
         query = text(f"""
             SELECT mp.id, mp.name, mp.description, pd.fee, pd.duration_days,
-                   mp.status, mp.updated_at, pd.id AS detail_id
+                   mp.status, mp.created_at, mp.updated_at, pd.id AS detail_id
             FROM membership_plans mp
             JOIN plan_details pd
               ON pd.plan_id = mp.id AND pd.status = 'Active'

@@ -48,6 +48,7 @@ def list_subscriptions():
         SELECT ms.id, ms.member_id, ms.plan_detail_id,
                m.fullname, m.email, m.phone_no,
                mp.name AS plan, pd.fee AS plan_fee, ms.status, ms.start_date, ms.end_date,
+               ms.created_at, ms.updated_at,
                COALESCE((
                    SELECT SUM(p.amount)
                    FROM payments p

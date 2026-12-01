@@ -71,6 +71,7 @@
 {% include '/modals/update-subscription.html' %}
 {% include '/modals/delete-subscription.html' %}
 {% include '/modals/create-payment.html' %}
+{% include '/modals/view-subscription.html' %}
 
 <!-- Subscriptions Table -->
 <div class="overflow-x-auto border border-gray-300 rounded-2xl pt-2">
@@ -83,12 +84,27 @@
                 <th class="font-normal pb-2">Plan</th>
                 <th class="font-normal pb-2">Status</th>
                 <th class="font-normal pb-2">Start Date</th>
-                <th class="font-normal pb-2">End Date</th>
+                <th class="font-normal pb-2 pr-20">End Date</th>
             </tr>
         </thead>
         <tbody class="divide-y divide-gray-300 border-t border-gray-300">
             {% for subscription in subscriptions %}
-            <tr class="group relative hover:bg-gray-50 transition-colors">
+            <tr
+                data-id="{{ subscription.id }}"
+                data-fullname="{{ subscription.fullname }}"
+                data-email="{{ subscription.email }}"
+                data-phone="{{ subscription.phone_no }}"
+                data-plan="{{ subscription.plan }}"
+                data-fee="{{ '%.2f'|format(subscription.plan_fee) }}"
+                data-paid="{{ '%.2f'|format(subscription.total_paid) }}"
+                data-status="{{ subscription.status }}"
+                data-start="{{ subscription.start_date }}"
+                data-end="{{ subscription.end_date }}"
+                data-created="{{ subscription.created_at }}"
+                data-updated="{{ subscription.updated_at }}"
+                onclick="openViewModal(this)"
+                class="group relative hover:bg-gray-50 transition-colors cursor-pointer"
+            >
                 <td class="py-4 pl-4 text-sm font-medium text-gray-900">{{ subscription.fullname }}</td>
                 <td class="text-sm text-gray-600">{{ subscription.email }}</td>
                 <td class="text-sm text-gray-600">{{ subscription.phone_no }}</td>
@@ -113,7 +129,7 @@
                 </td>
                 <td class="text-sm text-gray-600">{{ subscription.start_date }}</td>
                 <td class="text-sm text-gray-600">{{ subscription.end_date }}</td>
-                <td class="absolute space-x-2 right-6 top-4 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
+                <td onclick="event.stopPropagation()" class="absolute space-x-2 right-6 top-4 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
                     <!--Record Payment Button-->
                     {% set remaining = subscription.plan_fee - subscription.total_paid %}
                     {% set suggested_amount = '%.2f'|format(remaining if remaining > 0 else subscription.plan_fee) %}
@@ -171,6 +187,20 @@
 
 {% block scripts %}
 <script>
+    function openViewModal(button) {
+        const d = button.dataset;
+        document.getElementById('viewSubId').textContent = d.id;
+        document.getElementById('viewSubMember').textContent = d.fullname;
+        document.getElementById('viewSubContact').textContent = `${d.email} | ${d.phone}`;
+        document.getElementById('viewSubPlan').textContent = d.plan;
+        document.getElementById('viewSubPayment').textContent = `PHP ${d.fee} (Paid: PHP ${d.paid})`;
+        document.getElementById('viewSubStatus').textContent = d.status;
+        document.getElementById('viewSubDates').textContent = `${d.start} to ${d.end}`;
+        document.getElementById('viewSubCreated').textContent = d.created;
+        document.getElementById('viewSubUpdated').textContent = d.updated;
+        document.getElementById('viewSubscriptionModal').showModal();
+    }
+
     function openUpdateModal(button) {
         document.getElementById('updateSubscriptionId').value = button.dataset.id;
         document.getElementById('updateSubscriptionMember').textContent = button.dataset.fullname;

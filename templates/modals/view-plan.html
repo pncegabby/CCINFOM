@@ -1,0 +1,42 @@
+<dialog id="viewPlanModal" class="bg-white rounded-2xl p-5 m-auto" style="width: min(92vw, 540px); max-height: 85vh; overflow-y: auto;">
+    <h2 class="text-lg font-semibold mb-4">Membership Plan Details</h2>
+    <dl class="space-y-3 text-sm">
+        <div>
+            <dt class="text-gray-500">Plan ID</dt>
+            <dd id="viewPlanId"></dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Plan Title</dt>
+            <dd id="viewPlanName" class="font-medium text-gray-900"></dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Description</dt>
+            <dd id="viewPlanDesc" class="text-gray-700"></dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Fee</dt>
+            <dd id="viewPlanFee"></dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Duration</dt>
+            <dd id="viewPlanDuration"></dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Status</dt>
+            <dd id="viewPlanStatus"></dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Created At</dt>
+            <dd id="viewPlanCreated"></dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Updated At</dt>
+            <dd id="viewPlanUpdated"></dd>
+        </div>
+    </dl>
+    <div class="flex justify-end mt-5">
+        <button type="button" onclick="document.getElementById('viewPlanModal').close()" class="border border-gray-300 rounded-xl px-4 py-2 cursor-pointer hover:bg-gray-50">
+            Close
+        </button>
+    </div>
+</dialog>

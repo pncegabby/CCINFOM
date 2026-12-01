@@ -40,6 +40,7 @@
 {% include '/modals/create-member.html' %}
 {% include '/modals/update-member.html' %}
 {% include '/modals/delete-member.html' %}
+{% include '/modals/view-member.html' %}
 
 <!-- Members Table -->
 <div class="overflow-x-auto border border-gray-300 rounded-2xl pt-2">
@@ -51,12 +52,22 @@
                 <th class="font-normal pb-2">Phone Number</th>
                 <th class="font-normal pb-2">Status</th>
                 <th class="font-normal pb-2">Created At</th>
-                <th class="font-normal pb-2">Updated At</th>
+                <th class="font-normal pb-2 pr-16">Updated At</th>
             </tr>
         </thead>
         <tbody class="divide-y divide-gray-300 border-t border-gray-300">
             {% for member in members %}
-            <tr class="group relative hover:bg-gray-50 transition-colors">
+            <tr
+                data-id="{{ member.id }}"
+                data-fullname="{{ member.fullname }}"
+                data-email="{{ member.email }}"
+                data-phone="{{ member.phone_no }}"
+                data-status="{{ member.member_status }}"
+                data-created="{{ member.created_at }}"
+                data-updated="{{ member.updated_at }}"
+                onclick="openViewModal(this)"
+                class="group relative hover:bg-gray-50 transition-colors cursor-pointer"
+            >
                 <td class="py-4 pl-4 text-sm font-medium text-gray-900">{{ member.fullname }}</td>
                 <td class="text-sm text-gray-600">{{ member.email }}</td>
                 <td class="text-sm text-gray-600">{{ member.phone_no }}</td>
@@ -75,7 +86,7 @@
                 </td>
                 <td class="text-sm text-gray-500">{{ member.created_at }}</td>
                 <td class="text-sm text-gray-500">{{ member.updated_at }}</td>
-                <td class="absolute space-x-2 right-6 top-4 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
+                <td onclick="event.stopPropagation()" class="absolute space-x-2 right-6 top-4 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
                     <!--Edit Button-->
                     <button 
                         data-id="{{ member.id }}"
@@ -115,6 +126,18 @@
 
 {% block scripts %}
 <script>
+    function openViewModal(button) {
+        const d = button.dataset;
+        document.getElementById('viewMemberId').textContent = d.id;
+        document.getElementById('viewMemberFullname').textContent = d.fullname;
+        document.getElementById('viewMemberEmail').textContent = d.email;
+        document.getElementById('viewMemberPhone').textContent = d.phone;
+        document.getElementById('viewMemberStatus').textContent = d.status;
+        document.getElementById('viewMemberCreated').textContent = d.created;
+        document.getElementById('viewMemberUpdated').textContent = d.updated;
+        document.getElementById('viewMemberModal').showModal();
+    }
+
     function openUpdateModal(button) {
         const id = button.dataset.id;
         const fullname = button.dataset.fullname;

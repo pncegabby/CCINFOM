@@ -40,6 +40,7 @@ def list_staff_report():
                 FROM staff s
                 LEFT JOIN classes c
                   ON c.trainer_id = s.id
+                 AND c.is_active = 1
                  AND YEAR(c.starts_at) = :year
                  AND MONTH(c.starts_at) = :month
                 GROUP BY s.id, s.fullname, s.role, s.email, s.phone_no, s.is_active

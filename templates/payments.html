@@ -7,14 +7,77 @@
 {% block body %}
 
 <div class="pb-4 flex flex-wrap items-center justify-between gap-4">
-    <div class="flex flex-wrap items-center gap-3">
+    <form method="GET" action="{{ url_for('payments.list_payments') }}" class="flex flex-wrap items-center gap-3">
+        <input type="hidden" name="filter" value="all">
+        <input type="hidden" name="sort" value="{{ sort }}">
+
+        <!-- Member Filter -->
+        <select
+            name="member_id"
+            onchange="this.form.submit()"
+            class="border border-gray-300 rounded-full px-4 py-2 text-sm text-gray-700 bg-transparent hover:bg-gray-50 cursor-pointer focus:outline-none h-10"
+        >
+            <option value="">All Members</option>
+            {% for m in members %}
+                <option value="{{ m.id }}" {% if filters.member_id == m.id|string %}selected{% endif %}>
+                    {{ m.fullname }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <!-- Payment Method Filter -->
+        <select
+            name="payment_method"
+            onchange="this.form.submit()"
+            class="border border-gray-300 rounded-full px-4 py-2 text-sm text-gray-700 bg-transparent hover:bg-gray-50 cursor-pointer focus:outline-none h-10"
+        >
+            <option value="">All Methods</option>
+            <option value="cash" {% if filters.payment_method == 'cash' %}selected{% endif %}>Cash</option>
+            <option value="gcash" {% if filters.payment_method == 'gcash' %}selected{% endif %}>GCash</option>
+        </select>
+
+        <!-- Refund Status Filter -->
+        <select
+            name="is_refunded"
+            onchange="this.form.submit()"
+            class="border border-gray-300 rounded-full px-4 py-2 text-sm text-gray-700 bg-transparent hover:bg-gray-50 cursor-pointer focus:outline-none h-10"
+        >
+            <option value="">All Statuses</option>
+            <option value="0" {% if filters.is_refunded == '0' %}selected{% endif %}>Paid</option>
+            <option value="1" {% if filters.is_refunded == '1' %}selected{% endif %}>Refunded</option>
+        </select>
+
+        <!-- Date From -->
+        <label class="flex items-center gap-2 border border-gray-300 rounded-full px-4 py-2 hover:bg-gray-50 transition-colors cursor-pointer h-10">
+            <span class="text-sm text-gray-400">From</span>
+            <input
+                type="date"
+                name="date_from"
+                value="{{ filters.date_from or '' }}"
+                onchange="this.form.submit()"
+                class="text-sm text-gray-700 bg-transparent cursor-pointer focus:outline-none focus:ring-0"
+            >
+        </label>
+
+        <!-- Date To -->
+        <label class="flex items-center gap-2 border border-gray-300 rounded-full px-4 py-2 hover:bg-gray-50 transition-colors cursor-pointer h-10">
+            <span class="text-sm text-gray-400">To</span>
+            <input
+                type="date"
+                name="date_to"
+                value="{{ filters.date_to or '' }}"
+                onchange="this.form.submit()"
+                class="text-sm text-gray-700 bg-transparent cursor-pointer focus:outline-none focus:ring-0"
+            >
+        </label>
+
+        <!-- Report Toggle -->
         {% if filter == 'report' %}
-            <a href="{{ url_for('payments.list_payments', filter='all', sort=sort)}}" class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors inline-flex items-center h-10">Show All</a>
-            <span class="text-sm text-gray-500">Viewing all subscription payments where payment_method = ”gcash” and created_at is within the past 30 days.</span>
+            <a href="{{ url_for('payments.list_payments', filter='all', sort=sort) }}" class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors inline-flex items-center h-10">Show All</a>
         {% else %}
-            <a href="{{ url_for('payments.list_payments', filter='report', sort=sort)}}" class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors inline-flex items-center h-10">Show Report</a>
+            <a href="{{ url_for('payments.list_payments', filter='report', sort=sort) }}" class="hover:bg-gray-100 border border-gray-300 rounded-full px-4 py-2 text-sm transition-colors inline-flex items-center h-10">Show Report</a>
         {% endif %}
-    </div>
+    </form>
 
     <!-- Number of Results -->
     <div class="flex items-center gap-4">
@@ -22,8 +85,15 @@
     </div>
 </div>
 
+{% if filter == 'report' %}
+<div class="pb-3 text-sm text-gray-500">
+    Viewing all subscription payments where payment_method = "gcash" and created_at is within the past 30 days.
+</div>
+{% endif %}
+
 {% include '/modals/refund-modal.html' %}
 {% include '/modals/delete-payment.html' %}
+{% include '/modals/view-payment.html' %}
 
 <div class="overflow-x-auto border border-gray-300 rounded-2xl pt-2">
     <table class="w-full border-collapse text-left">
@@ -36,12 +106,24 @@
                 <th class="font-normal pb-2">Reference No.</th>
                 <th class="font-normal pb-2">Payment Method.</th>
                 <th class="font-normal pb-2">Status</th>
-                <th class="font-normal pb-2 pr-30">Paid at</th>
+                <th class="font-normal pb-2 pr-20">Paid at</th>
             </tr>
         </thead>
         <tbody class="divide-y divide-gray-300 border-t border-gray-300">
             {% for payment in payments %}
-            <tr class="group relative hover:bg-gray-50 transition-colors">
+            <tr
+                data-id="{{ payment.id }}"
+                data-member="{{ payment.member_name }}"
+                data-item="{{ payment.item_name }} ({{ payment.item_type }})"
+                data-amount="{{ payment.amount }}"
+                data-method="{{ payment.payment_method }}"
+                data-ref="{{ payment.reference_no or '-' }}"
+                data-status="{{ 'Refunded' if payment.is_refunded else 'Paid' }}"
+                data-refunded-at="{{ payment.refunded_at or '-' }}"
+                data-created="{{ payment.created_at }}"
+                onclick="openViewModal(this)"
+                class="group relative hover:bg-gray-50 transition-colors cursor-pointer"
+            >
                 <td class="py-4 pl-4 text-sm">{{ payment.member_name }}</td>
                 <td class="py-4 pl-4 text-sm">{{ payment.item_name }}</td>
                 <td class="text-sm">{{ payment.item_type }}</td>
@@ -55,10 +137,10 @@
                         Paid
                     {% endif %}
                 </td>
-                <td class="text-sm">
+                <td class="text-sm pr-10">
                     {{payment.created_at}}
                 </td>
-                <td class="absolute space-x-2 right-6 top-4 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
+                <td onclick="event.stopPropagation()" class="absolute space-x-2 right-6 top-4 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
                     <!--Refund Button-->
                     {% if not payment.is_refunded %}
                         <button 
@@ -83,6 +165,10 @@
                     {% endif %}
                 </td>
             </tr>
+            {% else %}
+            <tr>
+                <td colspan="8" class="py-8 text-center text-sm text-gray-400">No payments found.</td>
+            </tr>
             {% endfor %}
         </tbody>
     </table>
@@ -92,6 +178,20 @@
 
 {% block scripts %}
 <script>
+    function openViewModal(button) {
+        const d = button.dataset;
+        document.getElementById('viewPaymentId').textContent = d.id;
+        document.getElementById('viewPaymentMember').textContent = d.member;
+        document.getElementById('viewPaymentItem').textContent = d.item;
+        document.getElementById('viewPaymentAmount').textContent = `PHP ${d.amount}`;
+        document.getElementById('viewPaymentMethod').textContent = d.method;
+        document.getElementById('viewPaymentRef').textContent = d.ref;
+        document.getElementById('viewPaymentStatus').textContent = d.status;
+        document.getElementById('viewPaymentRefundedAt').textContent = d.refundedAt;
+        document.getElementById('viewPaymentCreated').textContent = d.created;
+        document.getElementById('viewPaymentModal').showModal();
+    }
+
     function openRefundModal(button) {
         const paymentId = button.dataset.id;
         const paymentName = button.dataset.name;

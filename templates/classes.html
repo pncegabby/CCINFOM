@@ -44,14 +44,14 @@
                 <th class="font-normal pb-2">Room</th>
                 <th class="font-normal pb-2">Starts At</th>
                 <th class="font-normal pb-2">Ends At</th>
-                <th class="font-normal pb-2">Status</th>
-                <th class="font-normal pb-2 pr-4 text-right">Actions</th>
+                <th class="font-normal pb-2 pr-16">Status</th>
             </tr>
         </thead>
         
         <tbody class="divide-y divide-gray-300 border-t border-gray-300">
             {% for item in class_records %}
-            <tr class="group relative hover:bg-gray-50 transition-colors">
+            <tr onclick="document.getElementById('viewClass{{ item.id }}').showModal()"
+                class="group relative hover:bg-gray-50 transition-colors cursor-pointer">
                 <td class="py-4 pl-4 text-sm font-medium text-gray-900">{{ item.title }}</td>
                 <td class="py-4 text-sm text-gray-600">{{ item.trainer_name }}</td>
                 <td class="py-4 text-sm text-gray-600">
@@ -76,19 +76,13 @@
                 </td>
 
                 <!-- ACTIONS: ALL INSIDE THE SAME TABLE ROW -->
-                <td class="py-4 pr-4 text-right whitespace-nowrap">
-                    <button
-                        type="button"
-                        onclick="document.getElementById('viewClass{{ item.id }}').showModal()"
-                        class="underline cursor-pointer mr-3 text-sm text-gray-600 hover:text-gray-900">
-                        View
-                    </button>
-
+                <td onclick="event.stopPropagation()" class="absolute space-x-2 right-6 top-4 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
                     <button
                         type="button"
                         onclick="document.getElementById('editClass{{ item.id }}').showModal()"
-                        class="underline cursor-pointer text-sm text-gray-600 hover:text-gray-900">
-                        Edit
+                        class="cursor-pointer"
+                        title="Edit Class">
+                        <svg class="text-gray-500 hover:text-gray-900 transition-colors" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
                     </button>
 
                     {% if item.is_active %}
@@ -105,8 +99,9 @@
 
                         <button
                             type="submit"
-                            class="text-red-600 underline cursor-pointer ml-3 text-sm hover:text-red-800">
-                            Deactivate
+                            class="cursor-pointer"
+                            title="Deactivate Class">
+                            <svg class="text-gray-500 hover:text-red-600 transition-colors" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                         </button>
                     </form>
                     {% endif %}
@@ -116,7 +111,7 @@
 
             {% else %}
             <tr>
-                <td colspan="9" class="py-8 text-center text-sm text-gray-400">
+                <td colspan="8" class="py-8 text-center text-sm text-gray-400">
                     No scheduled classes found.
                 </td>
             </tr>

@@ -53,6 +53,7 @@ def list_subscriptions_report():
         JOIN membership_plans mp ON pd.plan_id = mp.id
         WHERE ms.end_date >= :start_date 
           AND ms.end_date < :next_month
+          AND ms.status != 'Cancelled'
         ORDER BY ms.end_date ASC, m.fullname ASC
     """)
 

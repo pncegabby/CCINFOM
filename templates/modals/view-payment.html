@@ -1,0 +1,46 @@
+<dialog id="viewPaymentModal" class="bg-white rounded-2xl p-5 m-auto" style="width: min(92vw, 540px); max-height: 85vh; overflow-y: auto;">
+    <h2 class="text-lg font-semibold mb-4">Payment Details</h2>
+    <dl class="space-y-3 text-sm">
+        <div>
+            <dt class="text-gray-500">Payment ID</dt>
+            <dd id="viewPaymentId"></dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Member</dt>
+            <dd id="viewPaymentMember" class="font-medium text-gray-900"></dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Item</dt>
+            <dd id="viewPaymentItem"></dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Amount</dt>
+            <dd id="viewPaymentAmount"></dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Payment Method</dt>
+            <dd id="viewPaymentMethod" class="capitalize"></dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Reference No.</dt>
+            <dd id="viewPaymentRef"></dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Status</dt>
+            <dd id="viewPaymentStatus"></dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Refunded At</dt>
+            <dd id="viewPaymentRefundedAt"></dd>
+        </div>
+        <div>
+            <dt class="text-gray-500">Paid At</dt>
+            <dd id="viewPaymentCreated"></dd>
+        </div>
+    </dl>
+    <div class="flex justify-end mt-5">
+        <button type="button" onclick="document.getElementById('viewPaymentModal').close()" class="border border-gray-300 rounded-xl px-4 py-2 cursor-pointer hover:bg-gray-50">
+            Close
+        </button>
+    </div>
+</dialog>

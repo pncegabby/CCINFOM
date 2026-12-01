@@ -12,6 +12,11 @@
         <input type="hidden" name="id" id="refundModalId">
         <input type="hidden" name="filter" value="{{ filter or 'report' }}">
         <input type="hidden" name="sort" value="{{ sort or 'created_at' }}">
+        <input type="hidden" name="member_id" value="{{ filters.member_id or '' }}">
+        <input type="hidden" name="payment_method" value="{{ filters.payment_method or '' }}">
+        <input type="hidden" name="is_refunded" value="{{ filters.is_refunded or '' }}">
+        <input type="hidden" name="date_from" value="{{ filters.date_from or '' }}">
+        <input type="hidden" name="date_to" value="{{ filters.date_to or '' }}">
         <button type="button" onclick="document.getElementById('refundModal').close()" class="border border-gray-300 cursor-pointer rounded-full px-4 py-2 transition-colors bg-white hover:bg-gray-100">
             Cancel
         </button>

@@ -1,3 +1,4 @@
+from datetime import datetime
 from decimal import Decimal
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from sqlalchemy import text
@@ -14,9 +15,32 @@ ORDER_CLAUSES = {
 VALID_METHODS = ('cash', 'gcash')
 
 
+def _redirect_with_filters(source=None):
+    """Redirect back to the payments list preserving active filter and sort parameters."""
+    params = source if source is not None else request.form
+    return redirect(url_for(
+        'payments.list_payments',
+        filter=params.get('filter') or 'report',
+        sort=params.get('sort') or 'created_at',
+        member_id=params.get('member_id') or None,
+        payment_method=params.get('payment_method') or None,
+        is_refunded=params.get('is_refunded') or None,
+        date_from=params.get('date_from') or None,
+        date_to=params.get('date_to') or None,
+    ))
+
+
 @payments_bp.route('/')
 def list_payments():
-    filter_mode = request.args.get('filter', 'report')
+    """List payments with report preset or filters by member, method, refund status, and date range."""
+    raw_member_id = (request.args.get('member_id') or '').strip()
+    payment_method = (request.args.get('payment_method') or '').strip().lower()
+    is_refunded = (request.args.get('is_refunded') or '').strip()
+    date_from = (request.args.get('date_from') or '').strip()
+    date_to = (request.args.get('date_to') or '').strip()
+
+    has_custom_filters = any([raw_member_id, payment_method, is_refunded, date_from, date_to])
+    filter_mode = 'all' if has_custom_filters else request.args.get('filter', 'report')
     sort_mode = request.args.get('sort', 'created_at')
     order_clause = ORDER_CLAUSES.get(sort_mode, 'p.created_at DESC')
 
@@ -41,18 +65,70 @@ def list_payments():
         LEFT JOIN classes c ON b.class_id = c.id
     """
 
+    params = {}
     if filter_mode == 'report':
         final_query = (
             f"{base_query} WHERE p.subscription_id IS NOT NULL AND p.payment_method = 'gcash' AND p.created_at >= NOW() - INTERVAL 30 DAY ORDER BY {order_clause}"
         )
     else:
-        final_query = f"{base_query} ORDER BY {order_clause}"
+        conditions = []
+        if raw_member_id.isdigit():
+            conditions.append("p.member_id = :member_id")
+            params['member_id'] = int(raw_member_id)
+
+        if payment_method in VALID_METHODS:
+            conditions.append("p.payment_method = :payment_method")
+            params['payment_method'] = payment_method
+
+        if is_refunded in ('0', '1'):
+            conditions.append("p.is_refunded = :is_refunded")
+            params['is_refunded'] = (is_refunded == '1')
+
+        start_d = None
+        end_d = None
+        try:
+            if date_from:
+                start_d = datetime.strptime(date_from, "%Y-%m-%d").date()
+            if date_to:
+                end_d = datetime.strptime(date_to, "%Y-%m-%d").date()
+        except ValueError:
+            flash("Invalid date format. Please use YYYY-MM-DD.", "error")
+            return redirect(url_for('payments.list_payments', filter='all', sort=sort_mode))
+
+        if start_d and end_d and end_d < start_d:
+            flash("'Date To' must be on or after 'Date From'.", "error")
+            return redirect(url_for('payments.list_payments', filter='all', sort=sort_mode))
+
+        if date_from:
+            conditions.append("DATE(p.created_at) >= :date_from")
+            params['date_from'] = date_from
+        if date_to:
+            conditions.append("DATE(p.created_at) <= :date_to")
+            params['date_to'] = date_to
+
+        where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+        final_query = f"{base_query} {where_clause} ORDER BY {order_clause}"
 
     with engine.connect() as connection:
-        res = connection.execute(text(final_query))
-        payment_list = res.fetchall()
+        payment_list = connection.execute(text(final_query), params).fetchall()
+        members = connection.execute(
+            text("SELECT id, fullname FROM members ORDER BY fullname ASC")
+        ).fetchall()
 
-    return render_template('payments.html', payments=payment_list, filter=filter_mode, sort=sort_mode)
+    return render_template(
+        'payments.html',
+        payments=payment_list,
+        members=members,
+        filter=filter_mode,
+        sort=sort_mode,
+        filters={
+            'member_id': raw_member_id,
+            'payment_method': payment_method,
+            'is_refunded': is_refunded,
+            'date_from': date_from,
+            'date_to': date_to,
+        },
+    )
 
 
 @payments_bp.route('/refund', methods=['POST'])
@@ -108,15 +184,13 @@ def refund_payment():
                 )
             flash("Payment refunded successfully.", "success")
 
-    return redirect(url_for('payments.list_payments', filter=filter_mode, sort=sort_mode))
+    return _redirect_with_filters()
 
 
 @payments_bp.route('/delete', methods=['POST'])
 def delete_payment():
     """Hard-delete a mistaken payment record unless it has already been refunded."""
     payment_id = request.form.get('id')
-    filter_mode = request.form.get('filter') or request.args.get('filter', 'report')
-    sort_mode = request.form.get('sort') or request.args.get('sort', 'created_at')
 
     with engine.begin() as connection:
         payment = connection.execute(
@@ -135,7 +209,7 @@ def delete_payment():
             )
             flash("Mistaken payment record deleted successfully.", "success")
 
-    return redirect(url_for('payments.list_payments', filter=filter_mode, sort=sort_mode))
+    return _redirect_with_filters()
 
 
 @payments_bp.route('/create', methods=['POST'])
@@ -150,20 +224,19 @@ def create_payment():
     payment_method = (request.form.get('payment_method') or 'cash').strip().lower()
     raw_reference_no = (request.form.get('reference_no') or '').strip()
 
-    def get_fallback_redirect():
-        """Return to the originating subscriptions, bookings, or payments page."""
-        if subscription_id:
-            return redirect(url_for('subscriptions.list_subscriptions'))
-        if booking_id:
-            return redirect(url_for('bookings.list_bookings'))
-        return redirect(url_for('payments.list_payments'))
+    raw_redirect = (request.form.get('redirect_url') or '').strip()
+    redirect_target = (
+        raw_redirect
+        if raw_redirect.startswith('/') and not raw_redirect.startswith('//')
+        else url_for('payments.list_payments')
+    )
 
     if payment_method == 'cash':
         reference_no = None
     else:
         if not raw_reference_no:
             flash("Reference number is required for GCash payments.", "error")
-            return get_fallback_redirect()
+            return redirect(redirect_target)
         reference_no = raw_reference_no
 
     # Validate amount (partial payments allowed as long as > 0)
@@ -171,10 +244,10 @@ def create_payment():
         amount = Decimal(amount_raw)
         if amount <= Decimal('0'):
             flash("Payment amount must be greater than PHP 0.00.", "error")
-            return get_fallback_redirect()
+            return redirect(redirect_target)
     except Exception as e:
         flash(f"Please enter a valid numeric payment amount: {e}", "error")
-        return get_fallback_redirect()
+        return redirect(redirect_target)
 
     try:
         with engine.begin() as connection:
@@ -196,4 +269,4 @@ def create_payment():
     except Exception as e:
         flash(f"An unexpected error occurred while processing payment: {str(e)}", "error")
 
-    return get_fallback_redirect()
+    return redirect(redirect_target)

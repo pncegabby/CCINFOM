@@ -20,7 +20,7 @@
         <input type="hidden" id="paymentMemberId" name="member_id" required>
         <input type="hidden" id="paymentSubscriptionId" name="subscription_id">
         <input type="hidden" id="paymentBookingId" name="booking_id">
-        <input type="hidden" id="paymentRedirectUrl" name="redirect_url">
+        <input type="hidden" id="paymentRedirectUrl" name="redirect_url" value="{{ request.full_path.rstrip('?') }}">
 
         <!-- Summary Info Box -->
         <div class="bg-gray-50 border border-gray-200 rounded-2xl p-4 space-y-2">
