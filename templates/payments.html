@@ -23,6 +23,7 @@
 </div>
 
 {% include '/modals/refund-modal.html' %}
+{% include '/modals/delete-payment.html' %}
 
 <div class="overflow-x-auto border border-gray-300 rounded-2xl pt-2">
     <table class="w-full border-collapse text-left">
@@ -45,7 +46,7 @@
                 <td class="py-4 pl-4 text-sm">{{ payment.item_name }}</td>
                 <td class="text-sm">{{ payment.item_type }}</td>
                 <td class="text-sm">PHP{{ payment.amount }}</td>
-                <td class="text-sm">{{ payment.reference_no }}</td>
+                <td class="text-sm">{{ payment.reference_no or '-' }}</td>
                 <td class="text-sm capitalize">{{ payment.payment_method }}</td>
                 <td class="text-sm">
                     {% if payment.is_refunded %}
@@ -63,12 +64,22 @@
                         <button 
                             data-id="{{ payment.id }}"
                             data-name="{{ payment.item_name }}"
-                            class="cursor-pointer hover:text-black text-gray-500 text-sm" 
+                            class="cursor-pointer text-gray-500 hover:text-amber-600 transition-colors text-sm" 
+                            title="Refund Payment"
                             onclick="openRefundModal(this)"
                         >
-                            <svg class="text-gray-500 hover:text-gray-900 transition-colors" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash preview-icon"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
                         </button>
-                    {% else %}
+                        <!--Delete Mistaken Payment Button-->
+                        <button 
+                            data-id="{{ payment.id }}"
+                            data-name="{{ payment.item_name }}"
+                            class="cursor-pointer text-gray-500 hover:text-red-600 transition-colors text-sm" 
+                            title="Delete Mistaken Payment"
+                            onclick="openDeleteModal(this)"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash preview-icon"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        </button>
                     {% endif %}
                 </td>
             </tr>
@@ -89,7 +100,15 @@
         document.getElementById('refundModalId').value = paymentId;
         document.getElementById('refundModal').showModal();
     }
-        
+
+    function openDeleteModal(button) {
+        const paymentId = button.dataset.id;
+        const paymentName = button.dataset.name;
+
+        document.getElementById('deletePaymentName').textContent = paymentName;
+        document.getElementById('deletePaymentId').value = paymentId;
+        document.getElementById('deletePaymentModal').showModal();
+    }
 </script>
 
 {% endblock %}

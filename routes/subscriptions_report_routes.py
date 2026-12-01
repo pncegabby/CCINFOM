@@ -49,7 +49,8 @@ def list_subscriptions_report():
             ms.status
         FROM membership_subscriptions ms
         JOIN members m ON ms.member_id = m.id
-        JOIN membership_plans mp ON ms.plan_id = mp.id
+        JOIN plan_details pd ON ms.plan_detail_id = pd.id
+        JOIN membership_plans mp ON pd.plan_id = mp.id
         WHERE ms.end_date >= :start_date 
           AND ms.end_date < :next_month
         ORDER BY ms.end_date ASC, m.fullname ASC

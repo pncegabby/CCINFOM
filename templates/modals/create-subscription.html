@@ -19,10 +19,10 @@
         <!--Membership Plan-->
         <div class="flex flex-col space-y-2">
             <label class="text-sm">Membership Plan <span class="text-xs text-red-500">*</span></label>
-            <select name="plan_id" required class="rounded-xl p-4 border border-gray-300 bg-white">
+            <select name="plan_detail_id" required class="rounded-xl p-4 border border-gray-300 bg-white">
                 <option value="" disabled selected>Select a plan</option>
                 {% for plan in plans %}
-                <option value="{{ plan.id }}">{{ plan.name }} ({{ plan.duration_days }} days - PHP{{ plan.fee }})</option>
+                <option value="{{ plan.plan_detail_id }}">{{ plan.name }} ({{ plan.duration_days }} days - PHP{{ plan.fee }})</option>
                 {% endfor %}
             </select>
         </div>

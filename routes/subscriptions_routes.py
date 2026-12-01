@@ -45,9 +45,9 @@ def list_subscriptions():
     filter_mode = request.args.get('filter') or None
 
     base_select = """
-        SELECT ms.id, ms.member_id, ms.plan_id,
+        SELECT ms.id, ms.member_id, ms.plan_detail_id,
                m.fullname, m.email, m.phone_no,
-               mp.name AS plan, mp.fee AS plan_fee, ms.status, ms.start_date, ms.end_date,
+               mp.name AS plan, pd.fee AS plan_fee, ms.status, ms.start_date, ms.end_date,
                COALESCE((
                    SELECT SUM(p.amount)
                    FROM payments p
@@ -55,7 +55,8 @@ def list_subscriptions():
                ), 0) AS total_paid
         FROM membership_subscriptions ms
         JOIN members m ON m.id = ms.member_id
-        JOIN membership_plans mp ON mp.id = ms.plan_id
+        JOIN plan_details pd ON pd.id = ms.plan_detail_id
+        JOIN membership_plans mp ON mp.id = pd.plan_id
     """
 
     params = {}
@@ -90,8 +91,12 @@ def list_subscriptions():
     else:
         query = text(f"""
             {base_select}
-            WHERE ms.status = 'Active'
-              AND ms.start_date >= CURDATE() - INTERVAL 30 DAY
+            WHERE ms.created_at >= NOW() - INTERVAL 30 DAY
+              AND COALESCE((
+                  SELECT SUM(p.amount)
+                  FROM payments p
+                  WHERE p.subscription_id = ms.id AND p.is_refunded = FALSE
+              ), 0) >= pd.fee
             ORDER BY ms.created_at DESC
         """)
 
@@ -110,10 +115,11 @@ def list_subscriptions():
             ORDER BY fullname ASC
         """)).fetchall()
         plans = connection.execute(text("""
-            SELECT id, name, duration_days, fee
-            FROM membership_plans
-            WHERE status = 'Active'
-            ORDER BY name ASC
+            SELECT pd.id AS plan_detail_id, mp.name, pd.duration_days, pd.fee
+            FROM membership_plans mp
+            JOIN plan_details pd ON pd.plan_id = mp.id AND pd.status = 'Active'
+            WHERE mp.status = 'Active'
+            ORDER BY mp.name ASC
         """)).fetchall()
 
     return render_template(
@@ -130,8 +136,9 @@ def list_subscriptions():
 
 @subscriptions_bp.route('/create', methods=['POST'])
 def create_subscription():
+    """Create a new member subscription linked to an active plan_details row."""
     member_id = request.form.get('member_id')
-    plan_id = request.form.get('plan_id')
+    plan_detail_id = request.form.get('plan_detail_id')
     status = request.form.get('status', 'Active')
     start_date_str = request.form.get('start_date') or date.today().isoformat()
 
@@ -147,16 +154,21 @@ def create_subscription():
 
     try:
         with engine.begin() as connection:
-            plan_row = connection.execute(
-                text("SELECT duration_days FROM membership_plans WHERE id = :plan_id"),
-                {'plan_id': plan_id}
+            detail_row = connection.execute(
+                text("""
+                    SELECT pd.duration_days
+                    FROM plan_details pd
+                    JOIN membership_plans mp ON mp.id = pd.plan_id
+                    WHERE pd.id = :plan_detail_id AND pd.status = 'Active' AND mp.status = 'Active'
+                """),
+                {'plan_detail_id': plan_detail_id}
             ).fetchone()
 
-            if not plan_row:
-                flash("Selected membership plan was not found.", "error")
+            if not detail_row:
+                flash("Selected membership plan was not found or is inactive.", "error")
                 return redirect(url_for('subscriptions.list_subscriptions'))
 
-            end_date_val = start_date_val + timedelta(days=plan_row.duration_days)
+            end_date_val = start_date_val + timedelta(days=detail_row.duration_days)
 
             # If start_date + duration is already in the past, it cannot be Active
             if status == 'Active' and end_date_val < date.today():
@@ -177,11 +189,11 @@ def create_subscription():
                     return redirect(url_for('subscriptions.list_subscriptions'))
 
             connection.execute(text("""
-                INSERT INTO membership_subscriptions (member_id, plan_id, status, start_date, end_date)
-                VALUES (:member_id, :plan_id, :status, :start_date, :end_date)
+                INSERT INTO membership_subscriptions (member_id, plan_detail_id, status, start_date, end_date)
+                VALUES (:member_id, :plan_detail_id, :status, :start_date, :end_date)
             """), {
                 'member_id': member_id,
-                'plan_id': plan_id,
+                'plan_detail_id': plan_detail_id,
                 'status': status,
                 'start_date': start_date_val,
                 'end_date': end_date_val

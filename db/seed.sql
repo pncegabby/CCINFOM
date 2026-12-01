@@ -6,28 +6,46 @@ TRUNCATE TABLE member_attendance;
 TRUNCATE TABLE membership_subscriptions;
 TRUNCATE TABLE classes;
 TRUNCATE TABLE staff;
+TRUNCATE TABLE plan_details;
 TRUNCATE TABLE membership_plans;
 TRUNCATE TABLE members;
 
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ----------------------------------------------------------------------------
--- Membership Plans Dummy Seed Data
+-- Membership Plans Dummy Seed Data (10 plans)
 -- ----------------------------------------------------------------------------
-INSERT INTO membership_plans (id, name, description, fee, duration_days, status, created_at)
+INSERT INTO membership_plans (id, name, description, status, created_at)
 VALUES 
-    (1,  'Day Pass',                     'Full single-day access to gym floor and locker rooms',               150.00,    1,  'Active',   '2026-01-10 08:00:00'),
-    (2,  'Weekly Trial Pass',            NULL,                                                                  600.00,    7,  'Active',   '2026-02-01 09:30:00'),
-    (3,  'Student Monthly Saver',        'Discounted 30-day membership with valid school ID',                  1200.50,   30,  'Active',   '2026-02-15 10:15:00'),
-    (4,  'Off-Peak Monthly',             'Access restricted to 10:00 AM - 4:00 PM on weekdays',                1450.00,   30,  'Active',   '2026-03-01 11:00:00'),
-    -- Mid-Tier & Long-Term Plans (>= 2,000 PHP)
-    (7,  'Quarterly Fitness Pass',       '90-day access with 1 complimentary personal training session',        4999.00,   90,  'Active',   '2026-04-05 08:30:00'),
-    (8,  'Semi-Annual Commitment',       '180-day access with unlimited group fitness classes included',       8999.00,  180,  'Active',   '2026-04-18 13:20:00'),
-    (9,  'Annual VIP All-Access',        '365-day access, sauna privileges, free locker, and 5 PT passes',    15999.00,  365,  'Inactive', '2026-05-01 10:00:00'),
-    (10, 'Corporate Partner Monthly',    NULL,                                                                 1600.00,   30,  'Active',   '2026-05-15 15:30:00'),
-    -- Inactive / Deprecated Plans (for testing plan versioning history)
-    (11, 'Old Standard Monthly (v1)',    'Legacy monthly plan before 2025 gym renovation rate adjustment',     1600.00,   30,  'Inactive', '2025-01-15 08:00:00'),
-    (12, 'Promo Summer Pass 2025',       'Limited-time promotional package expired last summer',               2500.00,   60,  'Archived', '2025-04-01 09:00:00');
+    (1,  'Day Pass',                     'Full single-day access to gym floor and locker rooms',               'Active',   '2026-01-10 08:00:00'),
+    (2,  'Weekly Trial Pass',            NULL,                                                                  'Active',   '2026-02-01 09:30:00'),
+    (3,  'Student Monthly Saver',        'Discounted 30-day membership with valid school ID',                  'Active',   '2026-02-15 10:15:00'),
+    (4,  'Off-Peak Monthly',             'Access restricted to 10:00 AM - 4:00 PM on weekdays',                'Active',   '2026-03-01 11:00:00'),
+    (5,  'Quarterly Fitness Pass',       '90-day access with 1 complimentary personal training session',        'Active',   '2026-04-05 08:30:00'),
+    (6,  'Semi-Annual Commitment',       '180-day access with unlimited group fitness classes included',       'Active',   '2026-04-18 13:20:00'),
+    (7,  'Annual VIP All-Access',        '365-day access, sauna privileges, free locker, and 5 PT passes',    'Inactive', '2026-05-01 10:00:00'),
+    (8,  'Corporate Partner Monthly',    NULL,                                                                 'Active',   '2026-05-15 15:30:00'),
+    (9,  'Standard Monthly',             'Full 30-day access to all gym equipment and locker rooms',           'Active',   '2025-01-15 08:00:00'),
+    (10, 'Promo Summer Pass 2025',       'Limited-time promotional package expired last summer',               'Archived', '2025-04-01 09:00:00');
+
+-- ----------------------------------------------------------------------------
+-- Plan Details Dummy Seed Data (11 detail versions across 10 plans)
+-- ----------------------------------------------------------------------------
+INSERT INTO plan_details (id, plan_id, fee, duration_days, status, created_at)
+VALUES
+    (1,  1,  150.00,   1,   'Active',   '2026-01-10 08:00:00'),
+    (2,  2,  600.00,   7,   'Active',   '2026-02-01 09:30:00'),
+    (3,  3,  1200.50,  30,  'Active',   '2026-02-15 10:15:00'),
+    (4,  4,  1450.00,  30,  'Active',   '2026-03-01 11:00:00'),
+    (5,  5,  4999.00,  90,  'Active',   '2026-04-05 08:30:00'),
+    (6,  6,  8999.00,  180, 'Active',   '2026-04-18 13:20:00'),
+    (7,  7,  15999.00, 365, 'Active',   '2026-05-01 10:00:00'),
+    (8,  8,  1600.00,  30,  'Active',   '2026-05-15 15:30:00'),
+    -- Versioned price history for Standard Monthly (old v1 Inactive, current v2 Active)
+    (9,  9,  1600.00,  30,  'Inactive', '2025-01-15 08:00:00'),
+    (10, 9,  1800.00,  30,  'Active',   '2026-01-01 08:00:00'),
+    -- Current detail row for archived promo plan (kept Active; plan status is Archived)
+    (11, 10, 2500.00,  60,  'Active',   '2025-04-01 09:00:00');
 
 -- ----------------------------------------------------------------------------
 -- Members Dummy Seed Data
@@ -153,13 +171,13 @@ VALUES
 -- ----------------------------------------------------------------------------
 -- Membership Subscriptions Dummy Seed Data
 -- ----------------------------------------------------------------------------
-INSERT INTO membership_subscriptions (id, member_id, plan_id, status, start_date, end_date, created_at, updated_at)
+INSERT INTO membership_subscriptions (id, member_id, plan_detail_id, status, start_date, end_date, created_at, updated_at)
 VALUES
     -- Active subscriptions created within the past 30 days
     (1,  1,  3,  'Active',    CURDATE() - INTERVAL 2 DAY,   CURDATE() + INTERVAL 28 DAY,  NOW() - INTERVAL 2 DAY,   NOW() - INTERVAL 2 DAY),
-    (2,  2,  7,  'Active',    CURDATE() - INTERVAL 5 DAY,   CURDATE() + INTERVAL 85 DAY,  NOW() - INTERVAL 5 DAY,   NOW() - INTERVAL 5 DAY),
+    (2,  2,  5,  'Active',    CURDATE() - INTERVAL 5 DAY,   CURDATE() + INTERVAL 85 DAY,  NOW() - INTERVAL 5 DAY,   NOW() - INTERVAL 5 DAY),
     (3,  3,  4,  'Active',    CURDATE() - INTERVAL 12 DAY,  CURDATE() + INTERVAL 18 DAY,  NOW() - INTERVAL 12 DAY,  NOW() - INTERVAL 12 DAY),
-    (4,  4,  8,  'Active',    CURDATE() - INTERVAL 20 DAY,  CURDATE() + INTERVAL 160 DAY, NOW() - INTERVAL 20 DAY,  NOW() - INTERVAL 20 DAY),
+    (4,  4,  6,  'Active',    CURDATE() - INTERVAL 20 DAY,  CURDATE() + INTERVAL 160 DAY, NOW() - INTERVAL 20 DAY,  NOW() - INTERVAL 20 DAY),
     (5,  5,  3,  'Active',    CURDATE() - INTERVAL 28 DAY,  CURDATE() + INTERVAL 2 DAY,   NOW() - INTERVAL 28 DAY,  NOW() - INTERVAL 28 DAY),
 
     -- Cancelled subscriptions
@@ -167,13 +185,13 @@ VALUES
     (7,  7,  2,  'Cancelled', CURDATE() - INTERVAL 18 DAY,  CURDATE() - INTERVAL 11 DAY,  NOW() - INTERVAL 18 DAY,  NOW() - INTERVAL 3 DAY),
 
     -- Active subscriptions created older than 30 days
-    (8,  8,  7,  'Active',    CURDATE() - INTERVAL 45 DAY,  CURDATE() + INTERVAL 45 DAY,  NOW() - INTERVAL 45 DAY,  NOW() - INTERVAL 45 DAY),
-    (9,  9,  8,  'Active',    CURDATE() - INTERVAL 75 DAY,  CURDATE() + INTERVAL 105 DAY, NOW() - INTERVAL 75 DAY,  NOW() - INTERVAL 75 DAY),
-    (10, 10, 9,  'Active',    CURDATE() - INTERVAL 120 DAY, CURDATE() + INTERVAL 245 DAY, NOW() - INTERVAL 120 DAY, NOW() - INTERVAL 120 DAY),
+    (8,  8,  5,  'Active',    CURDATE() - INTERVAL 45 DAY,  CURDATE() + INTERVAL 45 DAY,  NOW() - INTERVAL 45 DAY,  NOW() - INTERVAL 45 DAY),
+    (9,  9,  6,  'Active',    CURDATE() - INTERVAL 75 DAY,  CURDATE() + INTERVAL 105 DAY, NOW() - INTERVAL 75 DAY,  NOW() - INTERVAL 75 DAY),
+    (10, 10, 7,  'Active',    CURDATE() - INTERVAL 120 DAY, CURDATE() + INTERVAL 245 DAY, NOW() - INTERVAL 120 DAY, NOW() - INTERVAL 120 DAY),
 
-    -- Expired subscriptions (historical / past plans)
-    (11, 11, 11, 'Expired',   CURDATE() - INTERVAL 60 DAY,  CURDATE() - INTERVAL 30 DAY,  NOW() - INTERVAL 60 DAY,  NOW() - INTERVAL 30 DAY),
-    (12, 12, 12, 'Expired',   CURDATE() - INTERVAL 150 DAY, CURDATE() - INTERVAL 90 DAY,  NOW() - INTERVAL 150 DAY, NOW() - INTERVAL 90 DAY),
+    -- Expired subscriptions (historical / past plans, including old Standard Monthly price v1)
+    (11, 11, 9,  'Expired',   CURDATE() - INTERVAL 60 DAY,  CURDATE() - INTERVAL 30 DAY,  NOW() - INTERVAL 60 DAY,  NOW() - INTERVAL 30 DAY),
+    (12, 12, 11, 'Expired',   CURDATE() - INTERVAL 150 DAY, CURDATE() - INTERVAL 90 DAY,  NOW() - INTERVAL 150 DAY, NOW() - INTERVAL 90 DAY),
     (13, 1,  1,  'Expired',   CURDATE() - INTERVAL 40 DAY,  CURDATE() - INTERVAL 39 DAY,  NOW() - INTERVAL 40 DAY,  NOW() - INTERVAL 39 DAY);
 
 -- ----------------------------------------------------------------------------
@@ -227,8 +245,8 @@ INSERT INTO payments (id, member_id, subscription_id, booking_id, reference_no, 
 VALUES
     -- 1. Standard recent subscription payment via GCash (Day 2)
     (1,  1,  1,    NULL, 'GCASH-202611-1001', 1200.50, 'gcash', FALSE, NULL, NOW() - INTERVAL 2 DAY),
-    -- 2. Subscription within 30 days, paid via CASH (Tests payment_method filter)
-    (2,  2,  2,    NULL, 'CASH-REC-202611-001', 4999.00, 'cash',  FALSE, NULL, NOW() - INTERVAL 5 DAY),
+    -- 2. Subscription within 30 days, paid via CASH (Tests payment_method filter & NULL reference_no)
+    (2,  2,  2,    NULL, NULL,                4999.00, 'cash',  FALSE, NULL, NOW() - INTERVAL 5 DAY),
     -- 3. Mid-period subscription payment via GCash (Day 12)
     (3,  3,  3,    NULL, 'GCASH-202611-1002', 1450.00, 'gcash', FALSE, NULL, NOW() - INTERVAL 12 DAY),
     -- 4. High-value plan payment via GCash (Day 20, ₱8,999.00)
@@ -240,10 +258,10 @@ VALUES
     -- 7. GCash subscription, created 45 days ago (Tests date range exclusion)
     (7,  8,  8,    NULL, 'GCASH-202610-1006', 4999.00, 'gcash', FALSE, NULL, NOW() - INTERVAL 45 DAY),
     -- 8. Paid via CASH, 75 days ago (Dual negative test)
-    (8,  9,  9,    NULL, 'CASH-REC-202609-002', 8999.00, 'cash',  FALSE, NULL, NOW() - INTERVAL 75 DAY),
+    (8,  9,  9,    NULL, NULL,                8999.00, 'cash',  FALSE, NULL, NOW() - INTERVAL 75 DAY),
     -- 9. Recent GCash payment for a CLASS BOOKING (booking_id = 1, member_id = 1)
     (9,  1,  NULL, 1,    'GCASH-202611-1007', 250.00,  'gcash', FALSE, NULL, NOW() - INTERVAL 3 DAY),
     -- 10. Cash payment for a CLASS BOOKING (booking_id = 2, member_id = 4)
-    (10, 4,  NULL, 2,    'CASH-REC-202611-003', 350.00,  'cash',  FALSE, NULL, NOW() - INTERVAL 7 DAY);
+    (10, 4,  NULL, 2,    NULL,                350.00,  'cash',  FALSE, NULL, NOW() - INTERVAL 7 DAY);
 
 SET FOREIGN_KEY_CHECKS = 1;

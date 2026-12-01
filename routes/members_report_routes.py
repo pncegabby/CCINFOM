@@ -62,17 +62,25 @@ def list_members_report():
         FROM members m
         JOIN membership_subscriptions ms 
             ON ms.member_id = m.id
+        JOIN plan_details pd
+            ON ms.plan_detail_id = pd.id
         JOIN membership_plans mp 
-            ON ms.plan_id = mp.id
+            ON pd.plan_id = mp.id
         LEFT JOIN member_attendance a 
             ON a.member_id = m.id
            AND a.check_in_time >= :month_start
            AND a.check_in_time < :next_month
         WHERE m.created_at >= DATE_SUB(:month_end, INTERVAL 30 DAY)
-          AND m.created_at <= :month_end
+          AND m.created_at < :next_month
           AND ms.start_date <= :month_end
           AND ms.end_date >= :month_start
           AND ms.status = 'Active'
+          AND COALESCE((
+              SELECT SUM(p.amount)
+              FROM payments p
+              WHERE p.subscription_id = ms.id
+                AND p.is_refunded = FALSE
+          ), 0) >= pd.fee
         GROUP BY m.id, m.fullname, m.email, m.phone_no, m.created_at
         ORDER BY m.created_at DESC, m.fullname ASC
     """)

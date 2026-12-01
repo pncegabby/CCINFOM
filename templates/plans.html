@@ -1,5 +1,4 @@
 {% extends 'base.html' %}
-{}
 
 {% block head %}
 
@@ -79,7 +78,7 @@
                     <button 
                         data-id="{{ plan.id }}"
                         data-name="{{ plan.name }}"
-                        data-description="{{ plan.description }}"
+                        data-description="{{ plan.description or '' }}"
                         data-fee="{{ plan.fee }}"
                         data-duration="{{ plan.duration_days }}"
                         data-status="{{ plan.status }}"

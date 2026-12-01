@@ -9,6 +9,7 @@ DROP TABLE IF EXISTS member_attendance;
 DROP TABLE IF EXISTS membership_subscriptions;
 DROP TABLE IF EXISTS classes;
 DROP TABLE IF EXISTS staff;
+DROP TABLE IF EXISTS plan_details;
 DROP TABLE IF EXISTS membership_plans;
 DROP TABLE IF EXISTS members;
 
@@ -28,20 +29,35 @@ CREATE INDEX idx_members_status_created_at ON members(member_status, created_at)
 
 -- Membership Plans
 CREATE TABLE membership_plans (
-    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, -- Not using BINARY(16) because it is a simple DB app
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
     description VARCHAR(500) NULL,
-    fee DECIMAL(10, 2) NOT NULL,
-    duration_days INT NOT NULL,
     status ENUM('Active', 'Inactive', 'Archived') DEFAULT 'Active' NOT NULL,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+
+-- Plan Details (immutable fee & duration versions per plan)
+CREATE TABLE plan_details (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    plan_id BIGINT UNSIGNED NOT NULL,
+    fee DECIMAL(10, 2) NOT NULL,
+    duration_days INT NOT NULL,
+    status ENUM('Active', 'Inactive') DEFAULT 'Active' NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    active_detail_flag TINYINT GENERATED ALWAYS AS (
+        IF(status = 'Active', 1, NULL)
+    ) STORED,
 
     CONSTRAINT chk_positive_fee
         CHECK (fee >= 0),
     CONSTRAINT chk_positive_days
-        CHECK (duration_days > 0)
-
+        CHECK (duration_days > 0),
+    CONSTRAINT uq_active_plan_detail
+        UNIQUE (plan_id, active_detail_flag),
+    CONSTRAINT fk_plan_details_plan
+        FOREIGN KEY (plan_id) REFERENCES membership_plans(id)
+        ON DELETE RESTRICT
 );
 
 -- Attendance Record Management
@@ -111,8 +127,8 @@ CREATE TABLE classes (
 CREATE TABLE membership_subscriptions (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, 
     member_id BIGINT UNSIGNED NOT NULL, 
-    plan_id BIGINT UNSIGNED NOT NULL, 
-    status ENUM('Active', 'Cancelled', 'Expired') DEFAULT 'Active' NOT NULL, 
+    plan_detail_id BIGINT UNSIGNED NOT NULL,
+    status ENUM('Active', 'Cancelled', 'Expired') DEFAULT 'Active' NOT NULL,
     start_date DATE NOT NULL, 
     end_date DATE NOT NULL, 
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL, 
@@ -125,8 +141,8 @@ CREATE TABLE membership_subscriptions (
         FOREIGN KEY (member_id) REFERENCES members(id)
         ON DELETE RESTRICT,
 
-    CONSTRAINT fk_membership_plan
-        FOREIGN KEY (plan_id) REFERENCES membership_plans(id)
+    CONSTRAINT fk_subscription_plan_detail
+        FOREIGN KEY (plan_detail_id) REFERENCES plan_details(id)
         ON DELETE RESTRICT
 );
 
@@ -161,7 +177,7 @@ CREATE TABLE payments (
     member_id BIGINT UNSIGNED NOT NULL,
     subscription_id BIGINT UNSIGNED NULL,
     booking_id BIGINT UNSIGNED NULL,
-    reference_no VARCHAR(50) UNIQUE NOT NULL,
+    reference_no VARCHAR(50) UNIQUE NULL,
     amount DECIMAL(10, 2) NOT NULL,
     payment_method ENUM('cash', 'gcash') NOT NULL,
     is_refunded BOOLEAN DEFAULT FALSE NOT NULL,

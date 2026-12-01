@@ -40,6 +40,7 @@ def list_members():
 
 @members_bp.route('/create', methods=['POST'])
 def create_member():
+    """Create a new member record defaulting to Inactive until an Active subscription is added."""
     fullname = request.form.get('fullname')
     email = request.form.get('email')
     phone_no = request.form.get('phone_no')
@@ -48,7 +49,7 @@ def create_member():
         with engine.begin() as connection:
             query = text("""
                 INSERT INTO members (fullname, email, phone_no, member_status)
-                VALUES (:fullname, :email, :phone_no, 'Active')
+                VALUES (:fullname, :email, :phone_no, 'Inactive')
             """)
             connection.execute(query, {
                 'fullname': fullname,

@@ -1,14 +1,24 @@
+from decimal import Decimal
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from db.db_connection import engine
-from decimal import Decimal
 
 payments_bp = Blueprint('payments', __name__, url_prefix='/payments', template_folder='templates')
+
+ORDER_CLAUSES = {
+    'created_at': 'p.created_at DESC',
+    'amount': 'p.amount DESC',
+    'member_name': 'm.fullname ASC'
+}
+VALID_METHODS = ('cash', 'gcash')
+
 
 @payments_bp.route('/')
 def list_payments():
     filter_mode = request.args.get('filter', 'report')
     sort_mode = request.args.get('sort', 'created_at')
+    order_clause = ORDER_CLAUSES.get(sort_mode, 'p.created_at DESC')
 
     base_query = """
         SELECT 
@@ -25,15 +35,18 @@ def list_payments():
         FROM payments p
         JOIN members m ON p.member_id = m.id
         LEFT JOIN membership_subscriptions ms ON p.subscription_id = ms.id
-        LEFT JOIN membership_plans mp ON ms.plan_id = mp.id
+        LEFT JOIN plan_details pd ON ms.plan_detail_id = pd.id
+        LEFT JOIN membership_plans mp ON pd.plan_id = mp.id
         LEFT JOIN bookings b ON p.booking_id = b.id
         LEFT JOIN classes c ON b.class_id = c.id
     """
 
     if filter_mode == 'report':
-        final_query = f"{base_query} WHERE p.subscription_id IS NOT NULL AND p.payment_method = 'gcash' AND p.created_at >= NOW() - INTERVAL 30 DAY"
+        final_query = (
+            f"{base_query} WHERE p.subscription_id IS NOT NULL AND p.payment_method = 'gcash' AND p.created_at >= NOW() - INTERVAL 30 DAY ORDER BY {order_clause}"
+        )
     else:
-        final_query = f"{base_query} ORDER BY p.created_at DESC"
+        final_query = f"{base_query} ORDER BY {order_clause}"
 
     with engine.connect() as connection:
         res = connection.execute(text(final_query))
@@ -44,16 +57,22 @@ def list_payments():
 
 @payments_bp.route('/refund', methods=['POST'])
 def refund_payment():
-    id = request.form.get('id')
-    filter_mode = request.args.get('filter', 'report')
+    """Mark a payment as refunded and cancel its associated subscription or booking."""
+    payment_id = request.form.get('id')
+    filter_mode = request.form.get('filter', 'report')
+    sort_mode = request.form.get('sort', 'created_at')
 
     with engine.begin() as connection:
         payment = connection.execute(
             text("SELECT id, subscription_id, booking_id, is_refunded FROM payments WHERE id = :id"),
-            {'id': id}
+            {'id': payment_id}
         ).fetchone()
 
-        if payment and not payment.is_refunded:
+        if not payment:
+            flash("Payment record not found.", "error")
+        elif payment.is_refunded:
+            flash("This payment has already been refunded.", "warning")
+        else:
             connection.execute(
                 text("""
                     UPDATE payments 
@@ -61,7 +80,7 @@ def refund_payment():
                         refunded_at = CURRENT_TIMESTAMP 
                     WHERE id = :id AND is_refunded = FALSE
                 """),
-                {'id': id}
+                {'id': payment_id}
             )
 
             # Auto-cancel subscription if refunded
@@ -87,11 +106,41 @@ def refund_payment():
                     """),
                     {'booking_id': payment.booking_id}
                 )
-    return redirect(url_for('payments.list_payments', filter=filter_mode))
+            flash("Payment refunded successfully.", "success")
+
+    return redirect(url_for('payments.list_payments', filter=filter_mode, sort=sort_mode))
+
+
+@payments_bp.route('/delete', methods=['POST'])
+def delete_payment():
+    """Hard-delete a mistaken payment record unless it has already been refunded."""
+    payment_id = request.form.get('id')
+    filter_mode = request.form.get('filter') or request.args.get('filter', 'report')
+    sort_mode = request.form.get('sort') or request.args.get('sort', 'created_at')
+
+    with engine.begin() as connection:
+        payment = connection.execute(
+            text("SELECT id, is_refunded FROM payments WHERE id = :id"),
+            {'id': payment_id}
+        ).fetchone()
+
+        if not payment:
+            flash("Payment record not found.", "error")
+        elif payment.is_refunded:
+            flash("Refunded payments cannot be deleted.", "error")
+        else:
+            connection.execute(
+                text("DELETE FROM payments WHERE id = :id"),
+                {'id': payment_id}
+            )
+            flash("Mistaken payment record deleted successfully.", "success")
+
+    return redirect(url_for('payments.list_payments', filter=filter_mode, sort=sort_mode))
 
 
 @payments_bp.route('/create', methods=['POST'])
 def create_payment():
+    """Record a new (full or partial) payment for a subscription or class booking."""
     raw_sub = request.form.get('subscription_id')
     raw_book = request.form.get('booking_id')
     subscription_id = int(raw_sub) if raw_sub else None
@@ -99,16 +148,25 @@ def create_payment():
     member_id = int(request.form.get('member_id'))
     amount_raw = request.form.get('amount')
     payment_method = (request.form.get('payment_method') or 'cash').strip().lower()
-    reference_no = (request.form.get('reference_no') or '').strip()
+    raw_reference_no = (request.form.get('reference_no') or '').strip()
 
     def get_fallback_redirect():
+        """Return to the originating subscriptions, bookings, or payments page."""
         if subscription_id:
             return redirect(url_for('subscriptions.list_subscriptions'))
         if booking_id:
             return redirect(url_for('bookings.list_bookings'))
         return redirect(url_for('payments.list_payments'))
 
-    # Validate amount
+    if payment_method == 'cash':
+        reference_no = None
+    else:
+        if not raw_reference_no:
+            flash("Reference number is required for GCash payments.", "error")
+            return get_fallback_redirect()
+        reference_no = raw_reference_no
+
+    # Validate amount (partial payments allowed as long as > 0)
     try:
         amount = Decimal(amount_raw)
         if amount <= Decimal('0'):
@@ -132,6 +190,9 @@ def create_payment():
                 'amount': amount,
                 'payment_method': payment_method
             })
+        flash("Payment recorded successfully.", "success")
+    except IntegrityError:
+        flash(f"Reference number '{reference_no}' is already in use or payment could not be linked.", "error")
     except Exception as e:
         flash(f"An unexpected error occurred while processing payment: {str(e)}", "error")
 

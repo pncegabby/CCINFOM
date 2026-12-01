@@ -1,28 +1,82 @@
-from flask import Blueprint, render_template, request, redirect, url_for
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
+from flask import Blueprint, render_template, request, redirect, url_for, flash
 from sqlalchemy import text
 from db.db_connection import engine
 
-# Create a blueprint for all other routes
+# Create a blueprint for membership plans
 plans_bp = Blueprint('plans', __name__, url_prefix='/plans', template_folder='templates')
 
 order_clauses = {
-    'created_at': 'created_at DESC',
-    'name': 'name ASC'
+    'created_at': 'mp.created_at DESC',
+    'name': 'mp.name ASC'
 }
+
+
+def _parse_plan_form():
+    """Validate and parse plan form fields; returns (data_dict, error_message)."""
+    name = (request.form.get('name') or '').strip()
+    description = (request.form.get('description') or '').strip() or None
+    fee_raw = (request.form.get('fee') or '').strip()
+    duration_raw = (request.form.get('duration_days') or '').strip()
+
+    if not name:
+        return None, 'Plan title is required.'
+    if len(name) > 150:
+        return None, 'Plan title must be 150 characters or fewer.'
+    if description and len(description) > 500:
+        return None, 'Description must be 500 characters or fewer.'
+
+    try:
+        fee = Decimal(fee_raw)
+    except (InvalidOperation, TypeError):
+        return None, 'Please enter a valid numeric fee.'
+    if not fee.is_finite() or fee < 0 or fee > Decimal('99999999.99'):
+        return None, 'Fee must be between PHP 0.00 and PHP 99,999,999.99.'
+
+    try:
+        duration_days = int(duration_raw)
+    except (ValueError, TypeError):
+        return None, 'Duration must be a whole number of days.'
+    if duration_days <= 0:
+        return None, 'Duration must be greater than 0 days.'
+
+    return {
+        'name': name,
+        'description': description,
+        'fee': fee,
+        'duration_days': duration_days,
+    }, None
+
 
 @plans_bp.route('/')
 def list_plans():
-    # Get the filter URL parameter, fall back on 'active'
+    """List membership plans joined with their active (or latest) detail version."""
     filter_mode = request.args.get('filter', 'report')
     sort_mode = request.args.get('sort', 'created_at')
-    order_clause = order_clauses.get(sort_mode, 'created_at DESC')
-    
+    order_clause = order_clauses.get(sort_mode, 'mp.created_at DESC')
 
     if filter_mode == 'report':
-        query = text(f'SELECT id, name, description, fee, duration_days, status, updated_at FROM membership_plans WHERE status = "Active" AND created_at >= YEAR(NOW()) - 1 AND fee < 2000 ORDER BY {order_clause}')
+        query = text(f"""
+            SELECT mp.id, mp.name, mp.description, pd.fee, pd.duration_days,
+                   mp.status, mp.updated_at, pd.id AS detail_id
+            FROM membership_plans mp
+            JOIN plan_details pd
+              ON pd.plan_id = mp.id AND pd.status = 'Active'
+            WHERE mp.status = 'Active'
+              AND mp.created_at >= NOW() - INTERVAL 1 YEAR
+              AND pd.fee < 2000
+            ORDER BY {order_clause}
+        """)
     else:
-        query = text(f'SELECT id, name, description, fee, duration_days, status, updated_at FROM membership_plans WHERE status IN ("Active", "Inactive") ORDER BY {order_clause}')
+        query = text(f"""
+            SELECT mp.id, mp.name, mp.description, pd.fee, pd.duration_days,
+                   mp.status, mp.updated_at, pd.id AS detail_id
+            FROM membership_plans mp
+            JOIN plan_details pd
+              ON pd.plan_id = mp.id AND pd.status = 'Active'
+            WHERE mp.status IN ('Active', 'Inactive')
+            ORDER BY {order_clause}
+        """)
 
     with engine.connect() as connection:
         res = connection.execute(query)
@@ -30,63 +84,111 @@ def list_plans():
 
     return render_template('plans.html', plans=all_plans, filter=filter_mode, sort=sort_mode)
 
-#POST is for submitting the data and updating the database
+
 @plans_bp.route('/create', methods=['POST'])
 def create_plan():
-    name = request.form.get('name')
-    description = request.form.get('description', '')
-    fee = request.form.get('fee')
-    duration_days = request.form.get('duration_days')
+    """Create a new membership plan and its initial active plan_details row."""
+    data, error = _parse_plan_form()
+    if error:
+        flash(error, 'error')
+        return redirect(url_for('plans.list_plans'))
 
-    
     with engine.begin() as connection:
-        query = text('INSERT INTO membership_plans (name, description, fee, duration_days) ' \
-        'VALUES (:name, :description, :fee, :duration_days)')
-        connection.execute(query, {
-            'name': name,
-            'description': description,
-            'fee': fee,
-            'duration_days': duration_days
-        })
+        res = connection.execute(
+            text('INSERT INTO membership_plans (name, description) VALUES (:name, :description)'),
+            {'name': data['name'], 'description': data['description']}
+        )
+        plan_id = res.lastrowid
+        connection.execute(
+            text("""
+                INSERT INTO plan_details (plan_id, fee, duration_days, status)
+                VALUES (:plan_id, :fee, :duration_days, 'Active')
+            """),
+            {'plan_id': plan_id, 'fee': data['fee'], 'duration_days': data['duration_days']}
+        )
 
+    flash('Membership plan created successfully.', 'success')
     return redirect(url_for('plans.list_plans'))
+
 
 @plans_bp.route('/delete', methods=['POST'])
 def delete_plan():
-
+    """Soft-delete (archive) a membership plan while keeping its current plan_details row Active."""
+    plan_id = request.form.get('id')
     with engine.begin() as connection:
-        id = request.form.get('id')
-        query = text('UPDATE membership_plans SET status = "Archived" WHERE id = :id')
-        connection.execute(query, {'id': id})
+        connection.execute(
+            text("UPDATE membership_plans SET status = 'Archived' WHERE id = :id"),
+            {'id': plan_id}
+        )
 
+    flash('Membership plan archived.', 'success')
     return redirect(url_for('plans.list_plans'))
+
 
 @plans_bp.route('/update', methods=['POST'])
 def update_plan():
+    """Update plan metadata in place, and create a new plan_details version if fee or duration changed."""
+    plan_id = request.form.get('id')
+    status = request.form.get('status')
+    filter_mode = request.form.get('filter', 'report')
 
-    # MySQL natively handles when no values have been changed, updated_at is not updated
+    data, error = _parse_plan_form()
+    if error:
+        flash(error, 'error')
+        return redirect(url_for('plans.list_plans', filter=filter_mode))
+    if status not in ('Active', 'Inactive', 'Archived'):
+        flash('Invalid plan status.', 'error')
+        return redirect(url_for('plans.list_plans', filter=filter_mode))
+
+    name = data['name']
+    description = data['description']
+    new_fee = data['fee']
+    new_duration = data['duration_days']
+
     with engine.begin() as connection:
+        current_detail = connection.execute(
+            text("""
+                SELECT id, fee, duration_days
+                FROM plan_details
+                WHERE plan_id = :plan_id AND status = 'Active'
+                LIMIT 1
+            """),
+            {'plan_id': plan_id}
+        ).fetchone()
 
-        id = request.form.get('id')
-        name = request.form.get('name')
-        description = request.form.get('description')
-        fee = request.form.get('fee')
-        duration_days = request.form.get('duration_days')
-        status = request.form.get('status')
-        filter = request.form.get('filter')
-        
+        connection.execute(
+            text("""
+                UPDATE membership_plans
+                SET name = :name, description = :description, status = :status
+                WHERE id = :id
+            """),
+            {'name': name, 'description': description, 'status': status, 'id': plan_id}
+        )
 
-        query = text('UPDATE membership_plans ' \
-        'SET name = :name, description = :description, fee = :fee, duration_days = :duration_days, status = :status' \
-        ' WHERE id = :id')
+        detail_changed = (
+            current_detail is None
+            or current_detail.fee != new_fee
+            or current_detail.duration_days != new_duration
+        )
 
-        connection.execute(query, {
-            'name': name,
-            'description': description,
-            'fee': fee,
-            'duration_days': duration_days,
-            'status': status,
-            'id': id
-        })
+        if detail_changed:
+            if current_detail is not None:
+                connection.execute(
+                    text("UPDATE plan_details SET status = 'Inactive' WHERE id = :detail_id"),
+                    {'detail_id': current_detail.id}
+                )
+            connection.execute(
+                text("""
+                    INSERT INTO plan_details (plan_id, fee, duration_days, status)
+                    VALUES (:plan_id, :fee, :duration_days, 'Active')
+                """),
+                {'plan_id': plan_id, 'fee': new_fee, 'duration_days': new_duration}
+            )
+            # Touch updated_at on the parent plan when a new detail version is created
+            connection.execute(
+                text("UPDATE membership_plans SET updated_at = NOW() WHERE id = :id"),
+                {'id': plan_id}
+            )
 
-        return redirect(url_for('plans.list_plans', filter=filter))
+    flash('Membership plan updated successfully.', 'success')
+    return redirect(url_for('plans.list_plans', filter=filter_mode))

@@ -152,9 +152,12 @@
                 {% if messages %}
                     <div class="mb-6 space-y-3">
                         {% for category, message in messages %}
-                            <div class="flex items-center justify-between p-4 rounded-2xl border {% if category == 'error' %}bg-red-50 border-red-200 text-red-700{% else %}bg-green-50 border-green-200 text-accent{% endif %} transition-all">
+                            {% set is_err = category in ('error', 'danger') %}
+                            {% set is_warn = category == 'warning' %}
+                            {% set is_info = category == 'info' %}
+                            <div class="flex items-center justify-between p-4 rounded-2xl border {% if is_err %}bg-red-50 border-red-200 text-red-700{% elif is_warn %}bg-amber-50 border-amber-200 text-amber-800{% elif is_info %}bg-blue-50 border-blue-200 text-blue-700{% else %}bg-green-50 border-green-200 text-accent{% endif %} transition-all">
                                 <div class="flex items-center space-x-3">
-                                    {% if category == 'error' %}
+                                    {% if is_err or is_warn %}
                                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-alert-circle"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
                                     {% else %}
                                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check-circle"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
